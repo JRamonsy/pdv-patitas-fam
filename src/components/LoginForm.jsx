@@ -1,0 +1,44 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
+
+export default function LoginForm() {
+  const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: form.get("username"), password: form.get("password") }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo iniciar sesión.");
+      router.replace(data.user.role === "admin" ? "/admin" : "/");
+      router.refresh();
+    } catch (loginError) {
+      setError(loginError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-8 space-y-5">
+      {error && <div role="alert" className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800"><AlertCircle size={18} />{error}</div>}
+      <label className="block"><span className="mb-2 block text-xs font-black uppercase tracking-wide text-[#5f6b64]">Usuario</span><span className="relative block"><UserRound className="absolute left-4 top-1/2 -translate-y-1/2 text-[#66736b]" size={19} /><input name="username" autoComplete="username" required autoFocus className="h-13 w-full rounded-2xl border border-[#ded9cc] bg-white pl-12 pr-4 font-semibold outline-none focus:border-[#bd4520] focus:ring-4 focus:ring-[#bd4520]/10" placeholder="nombre.usuario" /></span></label>
+      <label className="block"><span className="mb-2 block text-xs font-black uppercase tracking-wide text-[#5f6b64]">Contraseña</span><span className="relative block"><LockKeyhole className="absolute left-4 top-1/2 -translate-y-1/2 text-[#66736b]" size={19} /><input name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required className="h-13 w-full rounded-2xl border border-[#ded9cc] bg-white pl-12 pr-12 font-semibold outline-none focus:border-[#bd4520] focus:ring-4 focus:ring-[#bd4520]/10" placeholder="Tu contraseña" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-xl text-[#66736b] hover:bg-[#f4f1e8]">{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></span></label>
+      <button disabled={loading} className="h-13 w-full rounded-2xl bg-[#17221d] text-sm font-black text-white shadow-[0_12px_25px_rgb(23_34_29/18%)] hover:bg-[#27473c] disabled:opacity-60">{loading ? "Verificando..." : "Entrar al sistema"}</button>
+    </form>
+  );
+}

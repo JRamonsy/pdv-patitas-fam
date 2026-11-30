@@ -1,0 +1,18 @@
+import { redirect } from "next/navigation";
+import Navbar from "@/components/Navbar";
+import { AuthProvider } from "@/components/AuthProvider";
+import { getCurrentUser } from "@/lib/auth";
+
+export default async function AppLayout({ children }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  return (
+    <AuthProvider user={user}>
+      <Navbar />
+      <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+        {children}
+      </main>
+    </AuthProvider>
+  );
+}

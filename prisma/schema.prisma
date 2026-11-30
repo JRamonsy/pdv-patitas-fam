@@ -1,0 +1,147 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+
+  cost      Float
+  price     Float
+  pricePerKg Float?
+
+  stock     Float   @default(0)
+
+  sellType  String  // accessory | bulk | kg
+
+  active    Boolean @default(true) // activar o desactivar un producto
+
+  createdAt DateTime @default(now())
+
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+
+  saleItems SaleItem[]
+
+  @@index([storeId, active])
+}
+
+model Sale {
+  id        String   @id @default(cuid())
+  total     Float
+  totalCost Float
+  profit    Float
+
+  status    String   @default("completed") // completed | cancelled
+
+  createdAt DateTime @default(now())
+
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id])
+
+  soldById  String?
+  soldBy    User?    @relation(fields: [soldById], references: [id])
+
+  items     SaleItem[]
+
+  @@index([storeId, createdAt])
+  @@index([soldById])
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+
+  saleId    String
+  sale      Sale    @relation(fields: [saleId], references: [id])
+
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id])
+
+  customName String?
+  description String?
+  sellType   String?
+
+  quantity  Float
+  price     Float
+  cost      Float
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      User[]
+  products   Product[]
+  sales      Sale[]
+  activities ActivityLog[]
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  username            String    @unique
+  displayName         String
+  passwordHash        String
+  role                String    // admin | seller
+  active              Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  storeId String?
+  store   Store?  @relation(fields: [storeId], references: [id])
+
+  sessions  Session[]
+  sales     Sale[]
+  activities ActivityLog[]
+
+  @@index([storeId])
+}
+
+model Session {
+  tokenHash  String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ipAddress  String?
+  userAgent  String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String?
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  storeId String?
+  store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([storeId, createdAt])
+  @@index([userId])
+}

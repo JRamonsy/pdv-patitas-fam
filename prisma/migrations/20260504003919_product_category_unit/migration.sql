@@ -1,0 +1,12 @@
+-- AlterTable
+ALTER TABLE "Product" ADD COLUMN     "category" TEXT,
+ADD COLUMN     "type" TEXT,
+ADD COLUMN     "unitType" TEXT NOT NULL DEFAULT 'unit',
+ALTER COLUMN "stock" SET DEFAULT 0,
+ALTER COLUMN "stock" SET DATA TYPE DOUBLE PRECISION;
+
+-- AlterTable
+ALTER TABLE "Sale" ADD COLUMN     "status" TEXT NOT NULL DEFAULT 'completed';
+
+-- AlterTable
+ALTER TABLE "SaleItem" ALTER COLUMN "quantity" SET DATA TYPE DOUBLE PRECISION;

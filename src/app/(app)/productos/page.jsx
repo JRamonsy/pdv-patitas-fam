@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
+import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, X } from "lucide-react";
+
+const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
+const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo" };
+const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+export default function ProductosPage() {
+  const searchParams = useSearchParams();
+  const selectedStoreId = searchParams.get("storeId");
+  const storeQuery = selectedStoreId ? `?storeId=${encodeURIComponent(selectedStoreId)}` : "";
+  const [products, setProducts] = useState([]);
+  const [form, setForm] = useState(emptyForm);
+  const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pendingProductId, setPendingProductId] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  const fetchProducts = async () => {
+    const response = await fetch(`/api/products${storeQuery}`);
+    if (!response.ok) throw new Error("No se pudo cargar el inventario.");
+    const data = await response.json();
+    setProducts(data);
+  };
+
+  useEffect(() => {
+    let ignore = false;
+    fetch(`/api/products${storeQuery}`)
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then((data) => {
+        if (!ignore) setProducts(data);
+      })
+      .catch(() => {
+        if (!ignore) setNotice({ type: "error", text: "No se pudo cargar el inventario." });
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [storeQuery]);
+
+  const closeForm = () => {
+    setForm(emptyForm);
+    setShowForm(false);
+  };
+
+  const editProduct = (product) => {
+    setForm({
+      id: product.id,
+      name: product.name,
+      cost: product.cost ?? "",
+      price: product.price || "",
+      pricePerKg: product.pricePerKg || "",
+      stock: product.stock ?? "",
+      sellType: product.sellType,
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/products${storeQuery}`, {
+        method: form.id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar el producto.");
+      await fetchProducts();
+      setNotice({ type: "success", text: form.id ? "Producto actualizado." : "Producto agregado al inventario." });
+      closeForm();
+    } catch (error) {
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeStatus = async (product, nextActive = !product.active) => {
+    if (pendingProductId || product.active === nextActive) return;
+
+    const previousActive = product.active;
+    setPendingProductId(product.id);
+    setNotice(null);
+    setProducts((current) => current.map((item) => item.id === product.id ? { ...item, active: nextActive } : item));
+    try {
+      const response = await fetch(`${nextActive ? "/api/products/reactivate" : "/api/products"}${storeQuery}`, {
+        method: nextActive ? "PUT" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: product.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo cambiar el estado.");
+      setNotice({ type: "success", text: nextActive ? `${product.name} está disponible nuevamente.` : `${product.name} fue desactivado.` });
+    } catch (error) {
+      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, active: previousActive } : item));
+      setNotice({ type: "error", text: error.message });
+    } finally {
+      setPendingProductId(null);
+    }
+  };
+
+  const handleDragEnd = ({ canceled, operation }) => {
+    if (canceled) return;
+    const product = products.find((item) => item.id === operation.source?.id);
+    const targetId = operation.target?.id;
+    if (!product || (targetId !== "active-products" && targetId !== "inactive-products")) return;
+    changeStatus(product, targetId === "active-products");
+  };
+
+  const activeProducts = products.filter((product) => product.active);
+  const inactiveProducts = products.filter((product) => !product.active);
+  const lowStock = activeProducts.filter((product) => product.stock <= (product.sellType === "kg" ? 2 : 3)).length;
+
+  return (
+    <div className="rise-in">
+      <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div><p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Inventario</p><h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Productos</h1><p className="mt-2 text-sm text-[#66736b] sm:text-base">Administra precios, existencias y disponibilidad.</p></div>
+        <button type="button" onClick={() => { setForm(emptyForm); setShowForm(true); }} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#17221d] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>
+      </section>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stat label="Productos activos" value={activeProducts.length} tone="green" />
+        <Stat label="Existencias bajas" value={lowStock} tone="orange" />
+        <Stat label="Inactivos" value={inactiveProducts.length} className="col-span-2 sm:col-span-1" />
+      </div>
+
+      {notice && <div className={`mb-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status">{notice.type === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}{notice.text}</div>}
+
+      {showForm && (
+        <form onSubmit={handleSubmit} className="mb-6 rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_18px_50px_rgb(23_34_29/8%)] sm:p-7">
+          <div className="mb-6 flex items-center justify-between"><div><h2 className="text-xl font-black">{form.id ? "Editar producto" : "Agregar producto"}</h2><p className="mt-1 text-sm text-[#66736b]">Todos los campos son necesarios para vender sin errores.</p></div><button type="button" onClick={closeForm} aria-label="Cerrar formulario" className="grid size-10 place-items-center rounded-xl hover:bg-[#f4f1e8]"><X size={20} /></button></div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input name="name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Croquetas premium" className="field" /></Field>
+            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => setForm({ ...form, sellType: event.target.value, price: "", pricePerKg: "" })} className="field"><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option></select></Field>
+            <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} placeholder="0" className="field" /></Field>
+            <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => setForm({ ...form, cost: event.target.value })} placeholder="$ 0.00" className="field" /></Field>
+            {form.sellType === "kg" ? <Field label="Precio por kg"><input name="pricePerKg" required type="number" min="0.01" step="0.01" value={form.pricePerKg} onChange={(event) => setForm({ ...form, pricePerKg: event.target.value })} placeholder="$ 0.00" className="field" /></Field> : <Field label="Precio de venta"><input name="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="$ 0.00" className="field" /></Field>}
+          </div>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={closeForm} className="h-11 rounded-xl px-5 text-sm font-black text-[#66736b] hover:bg-[#f4f1e8]">Cancelar</button><button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#e76532] px-6 text-sm font-black text-white hover:bg-[#bd4520] disabled:opacity-60">{saving ? "Guardando..." : form.id ? "Guardar cambios" : "Agregar al inventario"}</button></div>
+          <style jsx>{`.field { height: 3rem; width: 100%; border: 1px solid #ded9cc; border-radius: .875rem; background: white; padding: 0 .875rem; color: #17221d; outline: none; } .field:focus { border-color: #e76532; box-shadow: 0 0 0 4px rgb(231 101 50 / 10%); }`}</style>
+        </form>
+      )}
+
+      <p className="mb-3 text-xs font-bold text-[#66736b]">Usa el control <GripVertical className="mx-1 inline" size={14} aria-hidden="true" /> para arrastrar productos entre ambos inventarios.</p>
+      <DragDropProvider onDragEnd={handleDragEnd}>
+        <InventoryArea id="active-products" title="Inventario activo" description="Estos productos aparecen en el punto de venta." products={activeProducts} loading={loading} onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
+        <InventoryArea id="inactive-products" title="Productos inactivos" description="Se conservan en el historial, pero no pueden venderse." products={inactiveProducts} inactive onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
+      </DragDropProvider>
+    </div>
+  );
+}
+
+function Field({ label, children, className = "" }) { return <label className={`block text-xs font-black uppercase tracking-wide text-[#66736b] ${className}`}><span className="mb-2 block">{label}</span>{children}</label>; }
+
+function Stat({ label, value, tone, className = "" }) { const color = tone === "green" ? "bg-[#356859]/10 text-[#356859]" : tone === "orange" ? "bg-[#e76532]/10 text-[#bd4520]" : "bg-[#17221d]/5 text-[#17221d]"; return <div className={`rounded-2xl border border-[#ded9cc] bg-[#fffdf8] p-4 sm:p-5 ${className}`}><span className={`mb-3 grid size-8 place-items-center rounded-xl ${color}`}><Package size={16} /></span><p className="text-2xl font-black">{value}</p><p className="mt-0.5 text-xs font-bold text-[#66736b]">{label}</p></div>; }
+
+function InventoryArea({ id, title, description, products, loading = false, inactive = false, onEdit, onStatus, pendingProductId }) {
+  const { ref, isDropTarget } = useDroppable({ id, accept: "product" });
+  return <section ref={ref} aria-label={title} className={`${inactive ? "mt-6 bg-[#fffdf8]/70" : "bg-[#fffdf8] shadow-[0_12px_40px_rgb(23_34_29/6%)]"} overflow-hidden rounded-[28px] border transition ${isDropTarget ? inactive ? "border-[#e76532] bg-[#fff4ed] ring-4 ring-[#e76532]/10" : "border-[#356859] bg-[#f3faf6] ring-4 ring-[#356859]/10" : "border-[#ded9cc]"}`}>
+    <div className="flex items-center justify-between gap-4 border-b border-[#ded9cc] px-5 py-4 sm:px-6"><div><h2 className={`font-black ${inactive ? "text-[#66736b]" : ""}`}>{title}</h2><p className="mt-0.5 text-xs text-[#5f6b64]">{description}</p></div><span className={`rounded-full px-3 py-1 text-xs font-black ${isDropTarget ? inactive ? "bg-[#e76532] text-white" : "bg-[#356859] text-white" : "bg-[#f1eee6] text-[#66736b]"}`}>{isDropTarget ? "Soltar aquí" : products.length}</span></div>
+    {loading ? <div className="p-8 text-center text-sm font-bold text-[#66736b]">Cargando inventario...</div> : products.length === 0 ? <EmptyProducts inactive={inactive} isDropTarget={isDropTarget} /> : <ProductList products={products} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pendingProductId={pendingProductId} />}
+  </section>;
+}
+
+function EmptyProducts({ inactive, isDropTarget }) { return <div className={`grid min-h-40 place-items-center p-8 text-center transition ${isDropTarget ? "scale-[1.01]" : ""}`}><div><Package className={`mx-auto mb-3 ${isDropTarget ? inactive ? "text-[#e76532]" : "text-[#356859]" : "text-[#bbb8af]"}`} size={34} /><p className="font-black">{isDropTarget ? "Suelta el producto aquí" : inactive ? "No hay productos inactivos" : "No hay productos activos"}</p><p className="mt-1 text-sm text-[#66736b]">{inactive ? "Arrastra aquí un producto para ocultarlo del punto de venta." : "Agrega o reactiva un producto para comenzar a vender."}</p></div></div>; }
+
+function ProductList({ products, onEdit, onStatus, inactive = false, pendingProductId }) {
+  return <div className="divide-y divide-[#e5e0d5]">{products.map((product) => <DraggableProduct key={product.id} product={product} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pending={pendingProductId === product.id} dragDisabled={Boolean(pendingProductId)} />)}</div>;
+}
+
+function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDisabled }) {
+  const { ref, handleRef, isDragging } = useDraggable({ id: product.id, type: "product", disabled: dragDisabled, data: { name: product.name, active: product.active } });
+  const price = product.sellType === "kg" ? product.pricePerKg : product.price;
+  const low = product.stock <= (product.sellType === "kg" ? 2 : 3);
+
+  return <article ref={ref} className={`grid gap-4 p-5 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:px-6 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
+    <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:border-[#bbb8af] hover:text-[#17221d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#e76532]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>
+    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className="rounded-lg bg-[#f1eee6] px-2 py-1 text-[10px] font-black uppercase tracking-wide text-[#66736b]">{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#5f6b64]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
+    <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#66736b]">/kg</small>}</p></div>
+    <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#bd4520]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>
+    <div className="flex gap-2 sm:justify-end"><button type="button" onClick={() => onEdit(product)} disabled={pending} className="flex h-10 items-center gap-2 rounded-xl border border-[#ded9cc] px-3 text-xs font-black hover:bg-[#f4f1e8] disabled:opacity-50"><Pencil size={15} /> Editar</button><button type="button" disabled={pending} onClick={() => onStatus(product, !product.active)} aria-label={inactive ? `Reactivar ${product.name}` : `Desactivar ${product.name}`} className={`grid size-10 place-items-center rounded-xl disabled:opacity-50 ${inactive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-red-50 text-[#9b4b3b] hover:bg-red-100"}`}>{pending ? <LoaderCircle className="animate-spin" size={16} /> : inactive ? <RotateCcw size={16} /> : <Archive size={16} />}</button></div>
+  </article>;
+}
