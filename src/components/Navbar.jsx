@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, LayoutDashboard, LogOut, Package, PawPrint, ShoppingBasket } from "lucide-react";
+import { BarChart3, LayoutDashboard, LogOut, Package, ShoppingBasket } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 
 const sellerLinks = [
@@ -39,7 +40,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-40 border-b border-[#ded9cc]/80 bg-[#fffdf8]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
           <Link href={user.role === "admin" ? "/admin" : "/"} className="flex min-w-0 items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#e76532] text-white shadow-[0_8px_20px_rgb(231_101_50/25%)]"><PawPrint size={21} strokeWidth={2.4} /></span>
+            <Image src="/huella-logo-patitas-fam.png" alt="" width={40} height={40} priority className="size-10 shrink-0 rounded-2xl bg-black object-contain p-1 shadow-[0_8px_20px_rgb(23_34_29/22%)]" />
             <span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#66736b]">{user.role === "admin" ? (storeId ? "Vista administrativa" : "Administración general") : "Punto de venta"}</span><span className="block truncate text-base font-black leading-tight tracking-[-0.03em] text-[#17221d] sm:text-lg">{brandName}</span></span>
           </Link>
 

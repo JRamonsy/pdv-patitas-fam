@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import {
@@ -55,6 +55,8 @@ export default function POSPage() {
   const [checkingOut, setCheckingOut] = useState(false);
   const [notice, setNotice] = useState(null);
   const [customEditor, setCustomEditor] = useState(null);
+  const [cartFeedback, setCartFeedback] = useState(null);
+  const feedbackSequence = useRef(0);
 
   const loadProducts = async () => {
     const response = await fetch(activeProductsUrl);
@@ -85,22 +87,41 @@ export default function POSPage() {
     };
   }, [activeProductsUrl]);
 
+  useEffect(() => {
+    if (!cartFeedback) return;
+    const timeout = window.setTimeout(() => setCartFeedback(null), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [cartFeedback]);
+
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(search.trim().toLowerCase());
     return matchesSearch && (filter === "all" || product.sellType === filter);
   });
 
+  const showCartFeedback = (productId, kind, text) => {
+    feedbackSequence.current += 1;
+    setCartFeedback({ id: `${productId}-${feedbackSequence.current}`, productId, kind, text });
+  };
+
   const addToCart = (product) => {
     if (product.stock <= 0) return;
     setNotice(null);
+    const existing = cart.find((item) => item.lineId === product.id);
+    if (existing?.sellType === "kg") {
+      showCartFeedback(product.id, "present", `${product.name} ya está en la canasta. Ajusta ahí los kilogramos.`);
+      return;
+    }
+    if (existing && existing.quantity >= product.stock) {
+      showCartFeedback(product.id, "limit", `${product.name} ya alcanzó el máximo disponible.`);
+      return;
+    }
     setCart((current) => {
-      const existing = current.find((item) => item.lineId === product.id);
-      if (existing) {
+      const currentItem = current.find((item) => item.lineId === product.id);
+      if (currentItem) {
         if (product.sellType === "kg") return current;
-        const increment = product.sellType === "kg" ? 0.5 : 1;
         return current.map((item) =>
           item.lineId === product.id
-            ? { ...item, quantity: Math.min(item.quantity + increment, product.stock) }
+            ? { ...item, quantity: Math.min(item.quantity + 1, product.stock) }
             : item,
         );
       }
@@ -117,6 +138,7 @@ export default function POSPage() {
         },
       ];
     });
+    showCartFeedback(product.id, "added", `${product.name} se agregó a la canasta.`);
   };
 
   const updateQuantity = (lineId, value) => {
@@ -134,14 +156,15 @@ export default function POSPage() {
   };
 
   const saveCustomItem = (item) => {
+    const exists = cart.some((cartItem) => cartItem.lineId === item.lineId);
     setCart((current) => {
-      const exists = current.some((cartItem) => cartItem.lineId === item.lineId);
       return exists
         ? current.map((cartItem) => cartItem.lineId === item.lineId ? item : cartItem)
         : [...current, item];
     });
     setCustomEditor(null);
     setNotice(null);
+    showCartFeedback(item.lineId, "added", exists ? `${item.name} se actualizó en la canasta.` : `${item.name} se agregó a la canasta.`);
   };
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -205,6 +228,13 @@ export default function POSPage() {
           </div>
         </div>
       </section>
+
+      {cartFeedback && (
+        <div key={cartFeedback.id} className={`cart-feedback fixed left-1/2 top-20 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-2xl border px-4 py-3 shadow-[0_16px_45px_rgb(23_34_29/22%)] ${cartFeedback.kind === "added" ? "border-emerald-200 bg-[#f3faf6] text-emerald-900" : cartFeedback.kind === "limit" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#ded9cc] bg-[#fffdf8] text-[#17221d]"}`} role="status" aria-live="polite">
+          <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${cartFeedback.kind === "added" ? "bg-[#356859] text-white" : "bg-[#e76532]/10 text-[#bd4520]"}`}><CheckCircle2 size={19} /></span>
+          <p className="text-sm font-black leading-snug">{cartFeedback.text}</p>
+        </div>
+      )}
 
       {notice && (
         <div className={`mb-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status">
@@ -270,7 +300,7 @@ export default function POSPage() {
                       <span className="text-lg font-black tracking-tight text-[#17221d]">{money.format(getPrice(product))}<small className="text-[10px] font-bold text-[#66736b]">{product.sellType === "kg" ? "/kg" : ""}</small></span>
                       <span className={`text-[10px] font-black ${soldOut ? "text-red-600" : "text-[#66736b]"}`}>{soldOut ? "Agotado" : `${product.stock} disp.`}</span>
                     </span>
-                    <span className="absolute right-4 top-4 grid size-7 place-items-center rounded-full bg-[#17221d] text-white opacity-0 transition group-hover:opacity-100"><Plus size={15} /></span>
+                    {cartFeedback?.productId === product.id ? <span key={cartFeedback.id} className={`product-added-ping absolute right-4 top-4 grid size-8 place-items-center rounded-full text-white shadow-lg ${cartFeedback.kind === "limit" ? "bg-amber-500" : "bg-[#356859]"}`}><CheckCircle2 size={17} /></span> : <span className="absolute right-4 top-4 grid size-7 place-items-center rounded-full bg-[#17221d] text-white opacity-0 transition group-hover:opacity-100"><Plus size={15} /></span>}
                   </button>
                 );
               })}
@@ -280,7 +310,7 @@ export default function POSPage() {
 
         <aside className="h-fit overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_18px_50px_rgb(23_34_29/10%)] xl:sticky xl:top-24">
           <div className="flex items-center justify-between border-b border-[#ded9cc] px-5 py-5">
-            <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-[#17221d] text-white"><ShoppingBasket size={20} /></span><div><h2 className="font-black">Venta actual</h2><p className="text-xs font-semibold text-[#66736b]">{itemCount} {itemCount === 1 ? "artículo" : "artículos"}</p></div></div>
+            <div className="flex items-center gap-3"><span key={cartFeedback?.id || "idle-cart"} className={`grid size-10 place-items-center rounded-2xl bg-[#17221d] text-white ${cartFeedback?.kind === "added" ? "basket-pop" : ""}`}><ShoppingBasket size={20} /></span><div><h2 className="font-black">Venta actual</h2><p className="text-xs font-semibold text-[#66736b]">{itemCount} {itemCount === 1 ? "artículo" : "artículos"}</p></div></div>
             {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-xs font-bold text-[#bd4520] hover:underline">Vaciar</button>}
           </div>
 
