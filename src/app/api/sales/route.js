@@ -7,6 +7,13 @@ function roundMoney(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+function parseDateBoundary(value, endOfDay) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T${endOfDay ? "23:59:59.999" : "00:00:00"}`);
+  }
+  return new Date(value);
+}
+
 function saleError(error) {
   const authResponse = authErrorResponse(error);
   if (authResponse) return authResponse;
@@ -150,19 +157,35 @@ export async function POST(req) {
 export async function GET(req) {
   try {
     const user = await requireUser();
-    const storeId = await resolveStore(req, user);
     const { searchParams } = new URL(req.url);
+    const allStores = searchParams.get("allStores") === "1";
     const from = searchParams.get("from");
     const to = searchParams.get("to");
-    const where = { storeId };
+    const where = {};
+
+    if (allStores && user.role !== "admin") {
+      return NextResponse.json({ error: "No tienes permiso para consultar todas las sucursales." }, { status: 403 });
+    }
+
+    let stores = null;
+    if (allStores) {
+      stores = await prisma.store.findMany({
+        where: { active: true },
+        select: { id: true, name: true, slug: true },
+        orderBy: { name: "asc" },
+      });
+      where.storeId = { in: stores.map((store) => store.id) };
+    } else {
+      where.storeId = await resolveStore(req, user);
+    }
 
     if ((from && !to) || (!from && to)) {
       return NextResponse.json({ error: "Selecciona ambas fechas para filtrar." }, { status: 400 });
     }
 
     if (from && to) {
-      const startDate = new Date(`${from}T00:00:00`);
-      const endDate = new Date(`${to}T23:59:59.999`);
+      const startDate = parseDateBoundary(from, false);
+      const endDate = parseDateBoundary(to, true);
       if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || startDate > endDate) {
         return NextResponse.json({ error: "El rango de fechas no es válido." }, { status: 400 });
       }
@@ -172,12 +195,35 @@ export async function GET(req) {
     const sales = await prisma.sale.findMany({
       where,
       include: {
+        store: { select: { id: true, name: true, slug: true } },
         soldBy: { select: { displayName: true, username: true } },
         items: { include: { product: { select: { name: true, sellType: true } } } },
       },
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json(sales);
+
+    if (!allStores) return NextResponse.json(sales);
+
+    const storeSummaries = stores.map((store) => {
+      const completed = sales.filter((sale) => sale.storeId === store.id && sale.status === "completed");
+      return {
+        ...store,
+        salesCount: completed.length,
+        total: roundMoney(completed.reduce((sum, sale) => sum + sale.total, 0)),
+        totalCost: roundMoney(completed.reduce((sum, sale) => sum + sale.totalCost, 0)),
+        profit: roundMoney(completed.reduce((sum, sale) => sum + sale.profit, 0)),
+      };
+    });
+    const totals = storeSummaries.reduce(
+      (sum, store) => ({
+        total: roundMoney(sum.total + store.total),
+        totalCost: roundMoney(sum.totalCost + store.totalCost),
+        profit: roundMoney(sum.profit + store.profit),
+      }),
+      { total: 0, totalCost: 0, profit: 0 },
+    );
+
+    return NextResponse.json({ sales, stores: storeSummaries, totals });
   } catch (error) {
     return saleError(error);
   }

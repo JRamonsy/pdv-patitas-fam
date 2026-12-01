@@ -124,9 +124,7 @@ export default function POSPage() {
     if (!Number.isFinite(quantity)) return;
     setCart((current) =>
       current.map((item) =>
-        item.lineId === lineId
-          ? { ...item, quantity: Math.max(0, Number.isFinite(item.stock) ? Math.min(quantity, item.stock) : quantity) }
-          : item,
+        item.lineId === lineId ? { ...item, quantity: Math.max(0, quantity) } : item,
       ),
     );
   };
@@ -148,7 +146,7 @@ export default function POSPage() {
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const itemCount = cart.reduce((sum, item) => sum + (item.sellType === "kg" ? 1 : item.quantity), 0);
-  const canCheckout = cart.length > 0 && cart.every((item) => item.quantity > 0);
+  const canCheckout = cart.length > 0 && cart.every((item) => item.quantity > 0 && (!Number.isFinite(item.stock) || item.quantity <= item.stock));
 
   const handleCheckout = async () => {
     if (!canCheckout || checkingOut) return;
@@ -337,6 +335,7 @@ export default function POSPage() {
 function WeightInputs({ item, onUpdate }) {
   const [kilograms, setKilograms] = useState(String(item.quantity));
   const [amount, setAmount] = useState((item.quantity * item.price).toFixed(2));
+  const overStock = Number.isFinite(item.stock) && Number(item.quantity) > item.stock;
 
   const changeKilograms = (value) => {
     setKilograms(value);
@@ -347,9 +346,8 @@ function WeightInputs({ item, onUpdate }) {
     }
     const quantity = Number(value);
     if (Number.isFinite(quantity)) {
-      const limited = Number.isFinite(item.stock) ? Math.min(quantity, item.stock) : quantity;
-      setAmount((limited * item.price).toFixed(2));
-      onUpdate(item.lineId, limited);
+      setAmount((quantity * item.price).toFixed(2));
+      onUpdate(item.lineId, quantity);
     }
   };
 
@@ -362,8 +360,7 @@ function WeightInputs({ item, onUpdate }) {
     }
     const enteredAmount = Number(value);
     if (Number.isFinite(enteredAmount)) {
-      const rawQuantity = enteredAmount / item.price;
-      const quantity = Number.isFinite(item.stock) ? Math.min(rawQuantity, item.stock) : rawQuantity;
+      const quantity = enteredAmount / item.price;
       setKilograms(String(Number(quantity.toFixed(3))));
       onUpdate(item.lineId, quantity);
     }
@@ -373,12 +370,13 @@ function WeightInputs({ item, onUpdate }) {
     <div className="mt-3 grid grid-cols-2 gap-2">
       <label className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">
         Kilogramos
-        <input name={`kg-${item.lineId}`} inputMode="decimal" type="number" min="0.01" max={Number.isFinite(item.stock) ? item.stock : undefined} step="0.01" value={kilograms} onChange={(event) => changeKilograms(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[#ded9cc] px-3 text-sm font-bold outline-none focus:border-[#e76532]" />
+        <input name={`kg-${item.lineId}`} inputMode="decimal" type="number" min="0.01" step="0.01" value={kilograms} onChange={(event) => changeKilograms(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[#ded9cc] px-3 text-sm font-bold outline-none focus:border-[#e76532]" />
       </label>
       <label className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">
         Importe
         <input name={`amount-${item.lineId}`} inputMode="decimal" type="number" min="0" step="0.01" value={amount} onChange={(event) => changeAmount(event.target.value)} className="mt-1 h-10 w-full rounded-xl border border-[#ded9cc] px-3 text-sm font-bold outline-none focus:border-[#e76532]" />
       </label>
+      {overStock && <p className="col-span-2 text-[10px] font-bold text-red-600">Solo hay {Number(item.stock.toFixed(2))} kg disponibles.</p>}
     </div>
   );
 }

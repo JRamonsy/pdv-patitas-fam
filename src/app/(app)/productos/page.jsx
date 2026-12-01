@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
-import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, Wallet, X } from "lucide-react";
 
 const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
 const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo" };
@@ -49,12 +50,19 @@ export default function ProductosPage() {
     };
   }, [storeQuery]);
 
-  const closeForm = () => {
+  const closeForm = useCallback(() => {
     setForm(emptyForm);
     setShowForm(false);
+  }, []);
+
+  const openCreate = () => {
+    setNotice(null);
+    setForm(emptyForm);
+    setShowForm(true);
   };
 
   const editProduct = (product) => {
+    setNotice(null);
     setForm({
       id: product.id,
       name: product.name,
@@ -65,7 +73,6 @@ export default function ProductosPage() {
       sellType: product.sellType,
     });
     setShowForm(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleSubmit = async (event) => {
@@ -125,35 +132,36 @@ export default function ProductosPage() {
   const activeProducts = products.filter((product) => product.active);
   const inactiveProducts = products.filter((product) => !product.active);
   const lowStock = activeProducts.filter((product) => product.stock <= (product.sellType === "kg" ? 2 : 3)).length;
+  const activeInvestment = activeProducts.reduce((sum, product) => {
+    const cost = Number(product.cost);
+    return sum + (Number.isFinite(cost) ? cost : 0);
+  }, 0);
 
   return (
     <div className="rise-in">
       <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Inventario</p><h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Productos</h1><p className="mt-2 text-sm text-[#66736b] sm:text-base">Administra precios, existencias y disponibilidad.</p></div>
-        <button type="button" onClick={() => { setForm(emptyForm); setShowForm(true); }} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#17221d] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>
+        <button type="button" onClick={openCreate} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#17221d] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>
       </section>
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Productos activos" value={activeProducts.length} tone="green" />
+        <Stat label="Inversión activa" value={money.format(activeInvestment)} icon={Wallet} />
         <Stat label="Existencias bajas" value={lowStock} tone="orange" />
-        <Stat label="Inactivos" value={inactiveProducts.length} className="col-span-2 sm:col-span-1" />
+        <Stat label="Inactivos" value={inactiveProducts.length} />
       </div>
 
       {notice && <div className={`mb-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status">{notice.type === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}{notice.text}</div>}
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="mb-6 rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_18px_50px_rgb(23_34_29/8%)] sm:p-7">
-          <div className="mb-6 flex items-center justify-between"><div><h2 className="text-xl font-black">{form.id ? "Editar producto" : "Agregar producto"}</h2><p className="mt-1 text-sm text-[#66736b]">Todos los campos son necesarios para vender sin errores.</p></div><button type="button" onClick={closeForm} aria-label="Cerrar formulario" className="grid size-10 place-items-center rounded-xl hover:bg-[#f4f1e8]"><X size={20} /></button></div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input name="name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Croquetas premium" className="field" /></Field>
-            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => setForm({ ...form, sellType: event.target.value, price: "", pricePerKg: "" })} className="field"><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option></select></Field>
-            <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => setForm({ ...form, stock: event.target.value })} placeholder="0" className="field" /></Field>
-            <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => setForm({ ...form, cost: event.target.value })} placeholder="$ 0.00" className="field" /></Field>
-            {form.sellType === "kg" ? <Field label="Precio por kg"><input name="pricePerKg" required type="number" min="0.01" step="0.01" value={form.pricePerKg} onChange={(event) => setForm({ ...form, pricePerKg: event.target.value })} placeholder="$ 0.00" className="field" /></Field> : <Field label="Precio de venta"><input name="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} placeholder="$ 0.00" className="field" /></Field>}
-          </div>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={closeForm} className="h-11 rounded-xl px-5 text-sm font-black text-[#66736b] hover:bg-[#f4f1e8]">Cancelar</button><button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#e76532] px-6 text-sm font-black text-white hover:bg-[#bd4520] disabled:opacity-60">{saving ? "Guardando..." : form.id ? "Guardar cambios" : "Agregar al inventario"}</button></div>
-          <style jsx>{`.field { height: 3rem; width: 100%; border: 1px solid #ded9cc; border-radius: .875rem; background: white; padding: 0 .875rem; color: #17221d; outline: none; } .field:focus { border-color: #e76532; box-shadow: 0 0 0 4px rgb(231 101 50 / 10%); }`}</style>
-        </form>
+        <ProductFormModal
+          form={form}
+          setForm={setForm}
+          onSubmit={handleSubmit}
+          onClose={closeForm}
+          saving={saving}
+          error={notice?.type === "error" ? notice.text : null}
+        />
       )}
 
       <p className="mb-3 text-xs font-bold text-[#66736b]">Usa el control <GripVertical className="mx-1 inline" size={14} aria-hidden="true" /> para arrastrar productos entre ambos inventarios.</p>
@@ -167,7 +175,58 @@ export default function ProductosPage() {
 
 function Field({ label, children, className = "" }) { return <label className={`block text-xs font-black uppercase tracking-wide text-[#66736b] ${className}`}><span className="mb-2 block">{label}</span>{children}</label>; }
 
-function Stat({ label, value, tone, className = "" }) { const color = tone === "green" ? "bg-[#356859]/10 text-[#356859]" : tone === "orange" ? "bg-[#e76532]/10 text-[#bd4520]" : "bg-[#17221d]/5 text-[#17221d]"; return <div className={`rounded-2xl border border-[#ded9cc] bg-[#fffdf8] p-4 sm:p-5 ${className}`}><span className={`mb-3 grid size-8 place-items-center rounded-xl ${color}`}><Package size={16} /></span><p className="text-2xl font-black">{value}</p><p className="mt-0.5 text-xs font-bold text-[#66736b]">{label}</p></div>; }
+function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
+  const fieldClass = "h-12 w-full rounded-[14px] border border-[#ded9cc] bg-white px-3.5 text-[#17221d] outline-none focus:border-[#e76532] focus:ring-4 focus:ring-[#e76532]/10";
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !saving) onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose, saving]);
+
+  const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const changeSellType = (value) => setForm((current) => ({ ...current, sellType: value, price: "", pricePerKg: "" }));
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#17221d]/55 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="product-form-title" className="max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-[#fffdf8] shadow-2xl sm:max-w-3xl sm:rounded-[28px]">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#ded9cc] bg-[#fffdf8]/95 px-5 py-4 backdrop-blur sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-2xl bg-[#e76532]/10 text-[#bd4520]"><Package size={20} /></span>
+            <div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Inventario</p><h2 id="product-form-title" className="text-lg font-black">{form.id ? "Editar producto" : "Agregar producto"}</h2></div>
+          </div>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar formulario" className="grid size-10 place-items-center rounded-xl hover:bg-[#f4f1e8] disabled:opacity-50"><X size={20} /></button>
+        </div>
+
+        <form onSubmit={onSubmit} className="p-5 sm:p-6">
+          <p className="mb-5 text-sm text-[#66736b]">Todos los campos son necesarios para vender sin errores.</p>
+          {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input autoFocus name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
+            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option></select></Field>
+            <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => update("stock", event.target.value)} placeholder="0" className={fieldClass} /></Field>
+            <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => update("cost", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>
+            {form.sellType === "kg" ? <Field label="Precio por kg"><input name="pricePerKg" required type="number" min="0.01" step="0.01" value={form.pricePerKg} onChange={(event) => update("pricePerKg", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field> : <Field label="Precio de venta"><input name="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => update("price", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>}
+          </div>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={onClose} disabled={saving} className="h-11 rounded-xl px-5 text-sm font-black text-[#66736b] hover:bg-[#f4f1e8] disabled:opacity-50">Cancelar</button>
+            <button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#e76532] px-6 text-sm font-black text-white hover:bg-[#bd4520] disabled:opacity-60">{saving ? "Guardando..." : form.id ? "Guardar cambios" : "Agregar al inventario"}</button>
+          </div>
+        </form>
+      </section>
+    </div>,
+    document.body,
+  );
+}
+
+function Stat({ label, value, tone, icon: Icon = Package, className = "" }) { const color = tone === "green" ? "bg-[#356859]/10 text-[#356859]" : tone === "orange" ? "bg-[#e76532]/10 text-[#bd4520]" : "bg-[#17221d]/5 text-[#17221d]"; return <div className={`rounded-2xl border border-[#ded9cc] bg-[#fffdf8] p-4 sm:p-5 ${className}`}><span className={`mb-3 grid size-8 place-items-center rounded-xl ${color}`}><Icon size={16} /></span><p className="text-2xl font-black">{value}</p><p className="mt-0.5 text-xs font-bold text-[#66736b]">{label}</p></div>; }
 
 function InventoryArea({ id, title, description, products, loading = false, inactive = false, onEdit, onStatus, pendingProductId }) {
   const { ref, isDropTarget } = useDroppable({ id, accept: "product" });
