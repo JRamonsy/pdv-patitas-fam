@@ -89,6 +89,9 @@ export async function createSession(userId, request) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   const forwardedFor = request?.headers.get("x-forwarded-for");
+  const forwardedProto = request?.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const requestProtocol = request?.url ? new URL(request.url).protocol.replace(":", "") : "";
+  const secure = (forwardedProto || requestProtocol) === "https";
 
   await prisma.session.create({
     data: {
@@ -102,7 +105,7 @@ export async function createSession(userId, request) {
 
   (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
