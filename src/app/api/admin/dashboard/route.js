@@ -32,6 +32,7 @@ export async function GET() {
         id: store.id,
         name: store.name,
         slug: store.slug,
+        sellerCanCancelSales: store.sellerCanCancelSales,
         products: store._count.products,
         sales: store._count.sales,
         completedSales: storeSales.length,

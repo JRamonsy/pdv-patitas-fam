@@ -7,7 +7,7 @@ import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
 import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, Wallet, X } from "lucide-react";
 
 const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
-const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo" };
+const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo", health: "Salud", habitat: "Hábitat" };
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default function ProductosPage() {
@@ -210,7 +210,7 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
           {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input autoFocus name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
-            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option></select></Field>
+            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option><option value="health">Salud</option><option value="habitat">Hábitat</option></select></Field>
             <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => update("stock", event.target.value)} placeholder="0" className={fieldClass} /></Field>
             <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => update("cost", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>
             {form.sellType === "kg" ? <Field label="Precio por kg"><input name="pricePerKg" required type="number" min="0.01" step="0.01" value={form.pricePerKg} onChange={(event) => update("pricePerKg", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field> : <Field label="Precio de venta"><input name="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => update("price", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>}

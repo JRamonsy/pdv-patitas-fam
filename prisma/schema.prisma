@@ -22,7 +22,7 @@ model Product {
 
   stock     Float   @default(0)
 
-  sellType  String  // accessory | bulk | kg
+  sellType  String  // accessory | bulk | kg | health | habitat
 
   active    Boolean @default(true) // activar o desactivar un producto
 
@@ -43,6 +43,8 @@ model Sale {
   profit    Float
 
   status    String   @default("completed") // completed | cancelled
+  cancellationReason String?
+  cancelledAt         DateTime?
 
   createdAt DateTime @default(now())
 
@@ -81,6 +83,7 @@ model Store {
   name      String
   slug      String   @unique
   active    Boolean  @default(true)
+  sellerCanCancelSales Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

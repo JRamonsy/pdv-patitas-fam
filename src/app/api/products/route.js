@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { authErrorResponse, requireUser, resolveStore } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 
-const SELL_TYPES = new Set(["accessory", "bulk", "kg"]);
+const SELL_TYPES = new Set(["accessory", "bulk", "kg", "health", "habitat"]);
 
 function parseProduct(body) {
   const name = body.name?.trim();

@@ -21,7 +21,14 @@ const activityLabels = {
   USER_CREDENTIALS_UPDATED: "Credenciales modificadas",
   STORE_SALES_RESET: "Historial de sucursal reiniciado",
   ALL_SALES_RESET: "Todo el historial reiniciado",
+  STORE_CANCELLATION_PERMISSION_UPDATED: "Permiso de cancelación actualizado",
 };
+
+function activityDetail(item) {
+  if (item.action === "SALE_CANCELLED" && item.details?.reason) return `Motivo: ${item.details.reason}`;
+  if (item.action === "STORE_CANCELLATION_PERMISSION_UPDATED") return item.details?.sellerCanCancelSales ? "Cancelaciones habilitadas para vendedores." : "Cancelaciones deshabilitadas para vendedores.";
+  return null;
+}
 
 export default function AdminPage() {
   const [data, setData] = useState(null);
@@ -74,11 +81,11 @@ export default function AdminPage() {
       {data && <>
         <section className="grid gap-3 sm:grid-cols-3"><Metric icon={ShoppingBasket} label="Ventas generales" value={money.format(data.totals.total)} tone="orange" /><Metric icon={Package} label="Costo general" value={money.format(data.totals.totalCost)} /><Metric icon={BarChart3} label="Ganancia general" value={money.format(data.totals.profit)} tone="green" /></section>
 
-        <section><SectionTitle icon={Store} title="Sucursales" subtitle="Entra al contexto de una sucursal para vender o administrar sus productos e historial." /><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.stores.map((store) => <StoreCard key={store.id} store={store} />)}</div></section>
+        <section><SectionTitle icon={Store} title="Sucursales" subtitle="Entra al contexto de una sucursal y controla si sus vendedores pueden cancelar ventas." /><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.stores.map((store) => <StoreCard key={store.id} store={store} onUpdated={updated} onError={(text) => setNotice({ type: "error", text })} />)}</div></section>
 
         <section><SectionTitle icon={UserCog} title="Usuarios y credenciales" subtitle="Los cambios de contraseña cierran todas las sesiones activas del usuario." /><div className="mt-4 grid gap-4 lg:grid-cols-3">{data.users.map((user) => <UserCard key={user.id} user={user} onUpdated={updated} onError={(text) => setNotice({ type: "error", text })} />)}</div></section>
 
-        <section><SectionTitle icon={Activity} title="Actividad reciente" subtitle="Operaciones de acceso, inventario, ventas y administración." /><div className="mt-4 overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_10px_35px_rgb(23_34_29/5%)]">{data.activities.length === 0 ? <p className="p-8 text-center text-sm font-bold text-[#66736b]">Aún no hay actividad registrada.</p> : <div className="divide-y divide-[#e5e0d5]">{data.activities.map((item) => <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_220px] sm:items-center sm:px-6"><div><p className="text-sm font-black">{activityLabels[item.action] || item.action}</p><p className="mt-1 text-xs font-semibold text-[#5f6b64]">{item.user?.displayName || "Sistema"}{item.store?.name ? ` · ${item.store.name}` : ""}</p></div><time className="text-xs font-semibold text-[#66736b] sm:text-right">{dateTime.format(new Date(item.createdAt))}</time></div>)}</div>}</div></section>
+        <section><SectionTitle icon={Activity} title="Actividad reciente" subtitle="Operaciones de acceso, inventario, ventas y administración." /><div className="mt-4 overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_10px_35px_rgb(23_34_29/5%)]">{data.activities.length === 0 ? <p className="p-8 text-center text-sm font-bold text-[#66736b]">Aún no hay actividad registrada.</p> : <div className="divide-y divide-[#e5e0d5]">{data.activities.map((item) => <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_220px] sm:items-center sm:px-6"><div><p className="text-sm font-black">{activityLabels[item.action] || item.action}</p><p className="mt-1 text-xs font-semibold text-[#5f6b64]">{item.user?.displayName || "Sistema"}{item.store?.name ? ` · ${item.store.name}` : ""}</p>{activityDetail(item) && <p className="mt-1 text-xs text-[#66736b]">{activityDetail(item)}</p>}</div><time className="text-xs font-semibold text-[#66736b] sm:text-right">{dateTime.format(new Date(item.createdAt))}</time></div>)}</div>}</div></section>
       </>}
     </div>
   );
@@ -88,9 +95,29 @@ function Metric({ icon: Icon, label, value, tone }) { const style = tone === "or
 
 function SectionTitle({ icon: Icon, title, subtitle }) { return <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#17221d] text-white"><Icon size={19} /></span><div><h2 className="text-xl font-black">{title}</h2><p className="mt-1 text-sm text-[#66736b]">{subtitle}</p></div></div>; }
 
-function StoreCard({ store }) {
+function StoreCard({ store, onUpdated, onError }) {
   const query = `?storeId=${encodeURIComponent(store.id)}`;
-  return <article className="rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgb(23_34_29/6%)] sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Sucursal</p><h3 className="mt-1 text-xl font-black">{store.name}</h3></div><span className="rounded-xl bg-[#356859]/10 px-3 py-2 text-xs font-black text-[#356859]">{store.products} productos</span></div><div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f1e8] p-4"><SmallStat label="Ventas" value={store.completedSales} /><SmallStat label="Ingresos" value={money.format(store.total)} /><SmallStat label="Ganancia" value={money.format(store.profit)} /></div><div className="mt-5 grid grid-cols-3 gap-2"><Link href={`/${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-[#17221d] px-2 text-xs font-black text-white"><ShoppingBasket size={14} /> Vender</Link><Link href={`/productos${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><Package size={14} /> Productos</Link><Link href={`/ganancias${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><BarChart3 size={14} /> Ventas</Link></div></article>;
+  const [savingPermission, setSavingPermission] = useState(false);
+
+  const updateCancellationPermission = async () => {
+    setSavingPermission(true);
+    try {
+      const response = await fetch("/api/admin/stores", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: store.id, sellerCanCancelSales: !store.sellerCanCancelSales }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo actualizar el permiso.");
+      await onUpdated(`${result.store.sellerCanCancelSales ? "Cancelaciones habilitadas" : "Cancelaciones deshabilitadas"} para ${store.name}.`);
+    } catch (error) {
+      onError(error.message);
+    } finally {
+      setSavingPermission(false);
+    }
+  };
+
+  return <article className="rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgb(23_34_29/6%)] sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Sucursal</p><h3 className="mt-1 text-xl font-black">{store.name}</h3></div><span className="rounded-xl bg-[#356859]/10 px-3 py-2 text-xs font-black text-[#356859]">{store.products} productos</span></div><div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f1e8] p-4"><SmallStat label="Ventas" value={store.completedSales} /><SmallStat label="Ingresos" value={money.format(store.total)} /><SmallStat label="Ganancia" value={money.format(store.profit)} /></div><div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-[#ded9cc] bg-white p-4"><div><p className="text-xs font-black">Cancelaciones de vendedores</p><p className="mt-1 text-[10px] font-semibold text-[#66736b]">{store.sellerCanCancelSales ? "Los vendedores pueden cancelar ventas." : "Solo el administrador puede cancelar."}</p></div><button type="button" role="switch" aria-checked={store.sellerCanCancelSales} aria-label={`${store.sellerCanCancelSales ? "Desactivar" : "Activar"} cancelaciones para ${store.name}`} disabled={savingPermission} onClick={updateCancellationPermission} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${store.sellerCanCancelSales ? "bg-[#356859]" : "bg-[#b9bdb9]"}`}><span className={`absolute top-1 size-5 rounded-full bg-white shadow transition ${store.sellerCanCancelSales ? "left-6" : "left-1"}`} /></button></div><div className="mt-5 grid grid-cols-3 gap-2"><Link href={`/${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-[#17221d] px-2 text-xs font-black text-white"><ShoppingBasket size={14} /> Vender</Link><Link href={`/productos${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><Package size={14} /> Productos</Link><Link href={`/ganancias${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><BarChart3 size={14} /> Ventas</Link></div></article>;
 }
 
 function SmallStat({ label, value }) { return <div className="min-w-0"><p className="truncate text-[9px] font-black uppercase tracking-wide text-[#5f6b64]">{label}</p><p className="mt-1 truncate text-sm font-black">{value}</p></div>; }

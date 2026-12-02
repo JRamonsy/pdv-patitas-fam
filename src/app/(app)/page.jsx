@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 import {
   AlertCircle,
   CheckCircle2,
@@ -23,12 +24,16 @@ const filters = [
   { value: "kg", label: "Por kilo" },
   { value: "bulk", label: "Bultos" },
   { value: "accessory", label: "Accesorios" },
+  { value: "health", label: "Salud" },
+  { value: "habitat", label: "Hábitat" },
 ];
 
 const typeLabels = {
   kg: "Por kilogramo",
   bulk: "Bulto",
   accessory: "Accesorio",
+  health: "Salud",
+  habitat: "Hábitat",
   unit: "Pieza",
   service: "Servicio / otro",
 };
@@ -43,6 +48,7 @@ function getPrice(product) {
 }
 
 export default function POSPage() {
+  const user = useAuth();
   const searchParams = useSearchParams();
   const selectedStoreId = searchParams.get("storeId");
   const storeQuery = selectedStoreId ? `?storeId=${encodeURIComponent(selectedStoreId)}` : "";
@@ -56,6 +62,7 @@ export default function POSPage() {
   const [notice, setNotice] = useState(null);
   const [customEditor, setCustomEditor] = useState(null);
   const [cartFeedback, setCartFeedback] = useState(null);
+  const [saleDate, setSaleDate] = useState("");
   const feedbackSequence = useRef(0);
 
   const loadProducts = async () => {
@@ -181,6 +188,7 @@ export default function POSPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...(user.role === "admin" && saleDate ? { saleDate: new Date(saleDate).toISOString() } : {}),
           items: cart.map((item) => item.productId
             ? { productId: item.productId, quantity: item.quantity }
             : {
@@ -198,6 +206,7 @@ export default function POSPage() {
 
       const freshProducts = await loadProducts();
       setCart([]);
+      setSaleDate("");
       setNotice({ type: "success", text: `Venta registrada por ${money.format(result.total)}.` });
       setProducts(freshProducts);
     } catch (error) {
@@ -342,6 +351,13 @@ export default function POSPage() {
           </div>
 
           <div className="border-t border-[#ded9cc] bg-[#f8f6f0] p-5">
+            {user.role === "admin" && (
+              <label className="mb-4 block text-xs font-black uppercase tracking-wide text-[#66736b]">
+                Fecha de la venta
+                <input type="datetime-local" value={saleDate} onChange={(event) => setSaleDate(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3 text-sm font-bold normal-case outline-none focus:border-[#e76532] focus:ring-4 focus:ring-[#e76532]/10" />
+                <span className="mt-1.5 block text-[10px] font-semibold normal-case tracking-normal">Opcional. Solo se permiten fechas pasadas; déjala vacía para usar este momento.</span>
+              </label>
+            )}
             <div className="mb-4 flex items-end justify-between"><span className="text-sm font-bold text-[#66736b]">Total a cobrar</span><span className="text-3xl font-black tracking-[-0.04em]">{money.format(total)}</span></div>
             <button type="button" disabled={!canCheckout || checkingOut} onClick={handleCheckout} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#e76532] text-sm font-black text-white shadow-[0_10px_25px_rgb(231_101_50/25%)] transition hover:bg-[#bd4520] disabled:cursor-not-allowed disabled:bg-[#b7b7b2] disabled:shadow-none">
               {checkingOut ? "Procesando venta..." : "Cobrar ahora"}

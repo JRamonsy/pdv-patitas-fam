@@ -28,7 +28,7 @@ export function safeUser(user) {
     displayName: user.displayName,
     role: user.role,
     storeId: user.storeId,
-    store: user.store ? { id: user.store.id, name: user.store.name, slug: user.store.slug } : null,
+    store: user.store ? { id: user.store.id, name: user.store.name, slug: user.store.slug, sellerCanCancelSales: user.store.sellerCanCancelSales } : null,
   };
 }
 

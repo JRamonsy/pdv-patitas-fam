@@ -17,7 +17,7 @@ function parseDateBoundary(value, endOfDay) {
 function saleError(error) {
   const authResponse = authErrorResponse(error);
   if (authResponse) return authResponse;
-  const status = error.code === "CONFLICT" ? 409 : 400;
+  const status = error.code === "CONFLICT" ? 409 : error.code === "FORBIDDEN" ? 403 : 400;
   return NextResponse.json(
     { error: error.message || "No se pudo procesar la venta." },
     { status },
@@ -25,6 +25,23 @@ function saleError(error) {
 }
 
 const CUSTOM_SELL_TYPES = new Set(["unit", "kg", "service"]);
+
+function parseSaleDate(value, user) {
+  if (!value) return null;
+  if (user.role !== "admin") {
+    const error = new Error("Solo el administrador puede registrar ventas con una fecha distinta.");
+    error.code = "FORBIDDEN";
+    throw error;
+  }
+  const saleDate = new Date(value);
+  if (Number.isNaN(saleDate.getTime())) {
+    throw new Error("La fecha de la venta no es válida.");
+  }
+  if (saleDate.getTime() > Date.now()) {
+    throw new Error("No puedes registrar una venta en una fecha futura.");
+  }
+  return saleDate;
+}
 
 function parseCustomItem(item, quantity) {
   const customName = item.customName?.trim();
@@ -61,6 +78,7 @@ export async function POST(req) {
     const body = await req.json();
     const { items } = body;
     const storeId = await resolveStore(req, user, body.storeId);
+    const saleDate = parseSaleDate(body.saleDate, user);
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error("Agrega al menos un producto a la venta.");
     }
@@ -133,6 +151,7 @@ export async function POST(req) {
           profit: roundMoney(total - totalCost),
           storeId,
           soldById: user.id,
+          ...(saleDate ? { createdAt: saleDate } : {}),
           items: { create: saleItems },
         },
         include: { items: true },
@@ -143,7 +162,7 @@ export async function POST(req) {
         action: "SALE_CREATED",
         entityType: "Sale",
         entityId: createdSale.id,
-        details: { total: createdSale.total, items: createdSale.items.length, hasCustomItems: customItems.length > 0 },
+        details: { total: createdSale.total, items: createdSale.items.length, hasCustomItems: customItems.length > 0, backdated: Boolean(saleDate) },
       }, tx);
       return createdSale;
     });
@@ -235,9 +254,24 @@ export async function PUT(req) {
     const body = await req.json();
     const { id } = body;
     if (!id) throw new Error("Falta la venta que deseas cancelar.");
+    const cancellationReason = body.cancellationReason?.trim();
+    if (!cancellationReason) throw new Error("Escribe el motivo de la cancelación.");
+    if (cancellationReason.length > 300) throw new Error("El motivo de la cancelación no puede superar 300 caracteres.");
     const storeId = await resolveStore(req, user, body.storeId);
 
     const sale = await prisma.$transaction(async (tx) => {
+      if (user.role === "seller") {
+        const store = await tx.store.findUnique({
+          where: { id: storeId },
+          select: { sellerCanCancelSales: true },
+        });
+        if (!store?.sellerCanCancelSales) {
+          const error = new Error("El administrador desactivó las cancelaciones para esta sucursal.");
+          error.code = "FORBIDDEN";
+          throw error;
+        }
+      }
+
       const existingSale = await tx.sale.findFirst({
         where: { id, storeId },
         include: { items: true },
@@ -246,7 +280,7 @@ export async function PUT(req) {
 
       const cancelled = await tx.sale.updateMany({
         where: { id, storeId, status: "completed" },
-        data: { status: "cancelled" },
+        data: { status: "cancelled", cancellationReason, cancelledAt: new Date() },
       });
       if (cancelled.count !== 1) {
         const error = new Error("Esta venta ya fue cancelada.");
@@ -263,7 +297,7 @@ export async function PUT(req) {
       }
 
       const updated = await tx.sale.findUnique({ where: { id }, include: { items: true } });
-      await logActivity({ userId: user.id, storeId, action: "SALE_CANCELLED", entityType: "Sale", entityId: id, details: { total: existingSale.total } }, tx);
+      await logActivity({ userId: user.id, storeId, action: "SALE_CANCELLED", entityType: "Sale", entityId: id, details: { total: existingSale.total, reason: cancellationReason } }, tx);
       return updated;
     });
     return NextResponse.json(sale);
