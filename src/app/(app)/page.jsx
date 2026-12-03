@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import ConfirmActionModal from "@/components/ConfirmActionModal";
 import {
   AlertCircle,
   CheckCircle2,
@@ -395,6 +396,7 @@ function CartModal({
 }) {
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -407,7 +409,7 @@ function CartModal({
     closeRef.current?.focus();
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") onCloseRef.current();
+      if (event.key === "Escape" && !event.target.closest?.("dialog[open]")) onCloseRef.current();
     };
     document.addEventListener("keydown", handleKeyDown);
 
@@ -417,11 +419,6 @@ function CartModal({
       if (previousFocus instanceof HTMLElement) previousFocus.focus();
     };
   }, []);
-
-  const requestClear = () => {
-    if (cart.length === 0) return;
-    if (window.confirm("¿Vaciar la venta actual? Se quitarán todos los artículos del carrito.")) onClear();
-  };
 
   return createPortal(
     <div
@@ -450,7 +447,7 @@ function CartModal({
           </div>
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="text-[11px] font-semibold text-[#5f6b64]">Puedes cerrar esta ventana sin perder el carrito ni la búsqueda.</p>
-            {cart.length > 0 && <button type="button" onClick={requestClear} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#e7c8b8] bg-white/80 px-3 py-1.5 text-xs font-black text-[#bd4520] transition hover:bg-white"><Trash2 size={14} /> Vaciar</button>}
+            {cart.length > 0 && <button type="button" disabled={checkingOut} onClick={() => setConfirmClear(true)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#e7c8b8] bg-white/80 px-3 text-xs font-black text-[#bd4520] transition hover:bg-white disabled:opacity-50"><Trash2 size={14} /> Vaciar</button>}
           </div>
         </header>
 
@@ -514,6 +511,20 @@ function CartModal({
           <button type="button" onClick={onClose} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl text-xs font-black text-[#66736b] transition hover:bg-white hover:text-[#17221d]">Cerrar y seguir vendiendo</button>
         </footer>
       </section>
+      {confirmClear && (
+        <ConfirmActionModal
+          title="¿Vaciar el carrito?"
+          description="Se quitarán todos los artículos de la venta actual."
+          backLabel="Volver al carrito"
+          confirmLabel="Vaciar carrito"
+          returnFocusRef={closeRef}
+          onClose={() => setConfirmClear(false)}
+          onConfirm={() => {
+            setConfirmClear(false);
+            onClear();
+          }}
+        />
+      )}
     </div>,
     document.body,
   );

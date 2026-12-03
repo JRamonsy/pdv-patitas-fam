@@ -54,6 +54,8 @@ Este bloque es administrado por `next dev`. Conserva los marcadores para evitar 
 ## Ganancias y administración
 
 - `/ganancias` abre en el mes actual y permite consultar meses anteriores.
+- El historial de `/ganancias` muestra listas compactas con 15 ventas por página y por sucursal. Cada fila se despliega para consultar productos, detalles de cancelación y la acción de cancelar según los permisos.
+- Los filtros del historial se combinan por estado y nombre de producto; el administrador global también puede filtrar por sucursal. Limpiarlos conserva el mes seleccionado y no modifica los totales mensuales.
 - Para vendedores y para un administrador con `?storeId=`, `GET /api/sales` conserva la respuesta como arreglo de ventas de una sola sucursal.
 - Solo el administrador global usa `?allStores=1` y recibe `{ sales, stores, totals }`; vendedores que lo intenten reciben `403`.
 - La vista global muestra total general, tarjetas e historiales separados por sucursal. Al cancelar desde esta vista se envía el `storeId` de la venta.
@@ -71,6 +73,7 @@ Este bloque es administrado por `next dev`. Conserva los marcadores para evitar 
 - El logo visible es `public/huella-logo-patitas-fam.png` y se renderiza con `next/image` en `Navbar` y `/login`. Conserva esa fuente de imagen al modificar la identidad visual.
 - Mantén etiquetas y mensajes en español, con instrucciones breves y específicas.
 - Toda acción importante debe ofrecer retroalimentación visible: carga, éxito, error, producto agregado, permiso actualizado o venta cancelada.
+- No uses diálogos nativos del navegador (`alert`, `confirm` o `prompt`); utiliza modales de la aplicación. `src/components/ConfirmActionModal.jsx` se comparte para confirmar el vaciado del carrito y el reinicio del historial.
 - Las acciones destructivas deben requerir confirmación clara y explicar sus consecuencias.
 - Los modales deben tener título, contexto, cierre accesible, acción principal y alternativa para regresar. Bloquea el desplazamiento del fondo mientras estén abiertos.
 - No dependas únicamente del color para comunicar estados; combina texto, iconos y etiquetas.
