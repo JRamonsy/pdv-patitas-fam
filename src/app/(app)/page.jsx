@@ -62,6 +62,7 @@ export default function POSPage() {
   const [notice, setNotice] = useState(null);
   const [customEditor, setCustomEditor] = useState(null);
   const [cartFeedback, setCartFeedback] = useState(null);
+  const [cartOpen, setCartOpen] = useState(false);
   const [saleDate, setSaleDate] = useState("");
   const feedbackSequence = useRef(0);
 
@@ -115,10 +116,12 @@ export default function POSPage() {
     setNotice(null);
     const existing = cart.find((item) => item.lineId === product.id);
     if (existing?.sellType === "kg") {
+      setCartOpen(true);
       showCartFeedback(product.id, "present", `${product.name} ya está en la canasta. Ajusta ahí los kilogramos.`);
       return;
     }
     if (existing && existing.quantity >= product.stock) {
+      setCartOpen(true);
       showCartFeedback(product.id, "limit", `${product.name} ya alcanzó el máximo disponible.`);
       return;
     }
@@ -141,10 +144,11 @@ export default function POSPage() {
           sellType: product.sellType,
           price: getPrice(product),
           stock: product.stock,
-          quantity: Math.min(product.sellType === "kg" ? 0.5 : 1, product.stock),
+          quantity: product.sellType === "kg" ? Math.min(1, product.stock) : 1,
         },
       ];
     });
+    setCartOpen(true);
     showCartFeedback(product.id, "added", `${product.name} se agregó a la canasta.`);
   };
 
@@ -171,6 +175,7 @@ export default function POSPage() {
     });
     setCustomEditor(null);
     setNotice(null);
+    setCartOpen(true);
     showCartFeedback(item.lineId, "added", exists ? `${item.name} se actualizó en la canasta.` : `${item.name} se agregó a la canasta.`);
   };
 
@@ -207,6 +212,7 @@ export default function POSPage() {
       const freshProducts = await loadProducts();
       setCart([]);
       setSaleDate("");
+      setCartOpen(false);
       setNotice({ type: "success", text: `Venta registrada por ${money.format(result.total)}.` });
       setProducts(freshProducts);
     } catch (error) {
@@ -228,7 +234,14 @@ export default function POSPage() {
           <button type="button" onClick={() => setCustomEditor({})} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#bd4520] px-5 text-sm font-black text-white shadow-[0_10px_25px_rgb(189_69_32/22%)] transition hover:bg-[#963619]">
             <FilePlus2 size={18} /> Venta libre
           </button>
-          <div className="flex items-center gap-3 rounded-2xl border border-[#ded9cc] bg-[#fffdf8] px-4 py-3 shadow-sm">
+          <button type="button" onClick={() => setCartOpen(true)} className="flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#17221d] px-5 text-left text-white shadow-[0_10px_25px_rgb(23_34_29/22%)] transition hover:bg-[#27473c]">
+            <span className="relative grid size-8 place-items-center rounded-xl bg-white/10"><ShoppingBasket size={18} />{itemCount > 0 && <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-[#e76532] px-1 text-[9px] font-black">{itemCount}</span>}</span>
+            <span>
+              <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-white/60">Carrito</span>
+              <span className="block text-sm font-black">{cart.length > 0 ? money.format(total) : "Vacío"}</span>
+            </span>
+          </button>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#d8d2c4] bg-white px-4 py-3 shadow-[0_6px_18px_rgb(23_34_29/7%)]">
             <span className="grid size-9 place-items-center rounded-xl bg-[#356859]/10 text-[#356859]"><PackageOpen size={19} /></span>
             <span>
               <span className="block text-xs font-semibold text-[#66736b]">Productos disponibles</span>
@@ -239,7 +252,7 @@ export default function POSPage() {
       </section>
 
       {cartFeedback && (
-        <div key={cartFeedback.id} className={`cart-feedback fixed left-1/2 top-20 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-2xl border px-4 py-3 shadow-[0_16px_45px_rgb(23_34_29/22%)] ${cartFeedback.kind === "added" ? "border-emerald-200 bg-[#f3faf6] text-emerald-900" : cartFeedback.kind === "limit" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#ded9cc] bg-[#fffdf8] text-[#17221d]"}`} role="status" aria-live="polite">
+        <div key={cartFeedback.id} className={`cart-feedback fixed left-1/2 top-20 z-[80] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-2xl border px-4 py-3 shadow-[0_16px_45px_rgb(23_34_29/22%)] ${cartFeedback.kind === "added" ? "border-emerald-200 bg-[#f3faf6] text-emerald-900" : cartFeedback.kind === "limit" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#ded9cc] bg-[#fffdf8] text-[#17221d]"}`} role="status" aria-live="polite">
           <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${cartFeedback.kind === "added" ? "bg-[#356859] text-white" : "bg-[#e76532]/10 text-[#bd4520]"}`}><CheckCircle2 size={19} /></span>
           <p className="text-sm font-black leading-snug">{cartFeedback.text}</p>
         </div>
@@ -252,9 +265,8 @@ export default function POSPage() {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-        <section className="min-w-0">
-          <div className="mb-5 rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-3 shadow-[0_10px_30px_rgb(23_34_29/5%)] sm:p-4">
+      <section className="min-w-0">
+          <div className="mb-5 rounded-[26px] border border-[#d8d2c4] bg-white/85 p-3 shadow-[0_2px_0_rgb(255_255_255/70%)_inset,0_12px_34px_rgb(23_34_29/7%)] backdrop-blur sm:p-4">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#66736b]" size={20} />
               <input
@@ -272,7 +284,7 @@ export default function POSPage() {
                   key={item.value}
                   type="button"
                   onClick={() => setFilter(item.value)}
-                  className={`shrink-0 rounded-xl px-4 py-2 text-xs font-black transition ${filter === item.value ? "bg-[#17221d] text-white" : "bg-[#f4f1e8] text-[#5f6b64] hover:text-[#17221d]"}`}
+                  className={`shrink-0 rounded-xl px-4 py-2 text-xs font-black transition ${filter === item.value ? "bg-[#17221d] text-white shadow-[0_6px_16px_rgb(23_34_29/25%)]" : "bg-[#f4f1e8] text-[#5f6b64] ring-1 ring-[#e3ddd0] hover:bg-white hover:text-[#17221d]"}`}
                 >
                   {item.label}
                 </button>
@@ -281,7 +293,7 @@ export default function POSPage() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-44 animate-pulse rounded-3xl bg-white/70" />)}
             </div>
           ) : filteredProducts.length === 0 ? (
@@ -289,7 +301,7 @@ export default function POSPage() {
               <div><PackageOpen className="mx-auto mb-3 text-[#9a9f9b]" size={34} /><p className="font-black">No encontramos productos</p><p className="mt-1 text-sm text-[#66736b]">Prueba otra búsqueda o revisa el inventario.</p></div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {filteredProducts.map((product) => {
                 const soldOut = product.stock <= 0;
                 return (
@@ -298,16 +310,17 @@ export default function POSPage() {
                     type="button"
                     disabled={soldOut}
                     onClick={() => addToCart(product)}
-                    className="group relative min-h-44 overflow-hidden rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-4 text-left shadow-[0_8px_25px_rgb(23_34_29/5%)] transition hover:-translate-y-1 hover:border-[#e76532]/50 hover:shadow-[0_14px_32px_rgb(23_34_29/10%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-5"
+                    className="group relative flex min-h-44 flex-col overflow-hidden rounded-3xl border border-[#d8d2c4] bg-white p-4 text-left shadow-[0_10px_28px_rgb(23_34_29/6%)] ring-1 ring-white transition hover:-translate-y-1 hover:border-[#e76532]/60 hover:shadow-[0_18px_40px_rgb(23_34_29/13%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-5"
                   >
-                    <span className={`mb-5 grid size-10 place-items-center rounded-2xl ${product.sellType === "kg" ? "bg-[#356859]/10 text-[#356859]" : "bg-[#e76532]/10 text-[#e76532]"}`}>
+                    <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${product.sellType === "kg" ? "bg-[#356859]/75" : "bg-[#e76532]/75"}`} />
+                    <span className={`mb-5 grid size-10 place-items-center rounded-2xl ring-1 ${product.sellType === "kg" ? "bg-[#356859]/10 text-[#356859] ring-[#356859]/15" : "bg-[#e76532]/10 text-[#e76532] ring-[#e76532]/15"}`}>
                       {product.sellType === "kg" ? <Weight size={20} /> : <PackageOpen size={20} />}
                     </span>
                     <span className="block line-clamp-2 text-sm font-black leading-snug text-[#17221d] sm:text-base">{product.name}</span>
                     <span className="mt-1 block text-[11px] font-bold uppercase tracking-wide text-[#5f6b64]">{typeLabels[product.sellType] || "Producto"}</span>
-                    <span className="mt-4 flex items-end justify-between gap-2">
-                      <span className="text-lg font-black tracking-tight text-[#17221d]">{money.format(getPrice(product))}<small className="text-[10px] font-bold text-[#66736b]">{product.sellType === "kg" ? "/kg" : ""}</small></span>
-                      <span className={`text-[10px] font-black ${soldOut ? "text-red-600" : "text-[#66736b]"}`}>{soldOut ? "Agotado" : `${product.stock} disp.`}</span>
+                    <span className="mt-auto flex items-center justify-between gap-2 pt-4">
+                      <span className="inline-flex items-baseline gap-0.5 rounded-full bg-[#f4f1e8] px-2.5 py-1 text-base font-black tracking-tight text-[#17221d] ring-1 ring-[#e3ddd0]">{money.format(getPrice(product))}<small className="text-[10px] font-bold text-[#66736b]">{product.sellType === "kg" ? "/kg" : ""}</small></span>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black ${soldOut ? "bg-red-50 text-red-700" : "bg-[#356859]/10 text-[#356859]"}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${soldOut ? "bg-red-500" : "bg-[#356859]"}`} />{soldOut ? "Agotado" : `${product.stock} disp.`}</span>
                     </span>
                     {cartFeedback?.productId === product.id ? <span key={cartFeedback.id} className={`product-added-ping absolute right-4 top-4 grid size-8 place-items-center rounded-full text-white shadow-lg ${cartFeedback.kind === "limit" ? "bg-amber-500" : "bg-[#356859]"}`}><CheckCircle2 size={17} /></span> : <span className="absolute right-4 top-4 grid size-7 place-items-center rounded-full bg-[#17221d] text-white opacity-0 transition group-hover:opacity-100"><Plus size={15} /></span>}
                   </button>
@@ -317,55 +330,40 @@ export default function POSPage() {
           )}
         </section>
 
-        <aside className="h-fit overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_18px_50px_rgb(23_34_29/10%)] xl:sticky xl:top-24">
-          <div className="flex items-center justify-between border-b border-[#ded9cc] px-5 py-5">
-            <div className="flex items-center gap-3"><span key={cartFeedback?.id || "idle-cart"} className={`grid size-10 place-items-center rounded-2xl bg-[#17221d] text-white ${cartFeedback?.kind === "added" ? "basket-pop" : ""}`}><ShoppingBasket size={20} /></span><div><h2 className="font-black">Venta actual</h2><p className="text-xs font-semibold text-[#66736b]">{itemCount} {itemCount === 1 ? "artículo" : "artículos"}</p></div></div>
-            {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-xs font-bold text-[#bd4520] hover:underline">Vaciar</button>}
-          </div>
+      {cart.length > 0 && !cartOpen && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          aria-label={`Abrir carrito: ${itemCount} artículos, ${money.format(total)}`}
+          className="fixed bottom-24 right-4 z-40 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#17221d] px-4 py-3 text-left text-white shadow-[0_18px_45px_rgb(23_34_29/30%)] transition hover:-translate-y-0.5 hover:bg-[#27473c] md:bottom-6 md:right-6"
+        >
+          <span className="relative grid size-9 place-items-center rounded-xl bg-white/10"><ShoppingBasket size={19} /><span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-[#e76532] px-1 text-[9px] font-black">{itemCount}</span></span>
+          <span>
+            <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-white/60">Ver carrito</span>
+            <span className="block text-sm font-black">{money.format(total)}</span>
+          </span>
+        </button>
+      )}
 
-          <div className="max-h-[52vh] space-y-3 overflow-y-auto p-4 xl:max-h-[calc(100vh-390px)]">
-            {cart.length === 0 ? (
-              <div className="grid min-h-48 place-items-center text-center"><div><ShoppingBasket className="mx-auto mb-3 text-[#c5c3bb]" size={36} /><p className="text-sm font-black">Tu carrito está vacío</p><p className="mt-1 text-xs text-[#66736b]">Toca un producto para agregarlo.</p></div></div>
-            ) : cart.map((item) => (
-              <article key={item.lineId} className="rounded-2xl border border-[#e5e0d5] bg-white p-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><div className="flex items-center gap-2"><h3 className="truncate text-sm font-black">{item.name}</h3>{item.custom && <span className="shrink-0 rounded-md bg-[#e76532]/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#bd4520]">Libre</span>}</div><p className="mt-0.5 text-xs font-semibold text-[#66736b]">{money.format(item.price)}{item.sellType === "kg" ? "/kg" : " c/u"}</p>{item.custom && <p className="mt-1 line-clamp-2 text-[11px] text-[#5f6b64]">{item.description}</p>}</div>
-                  <div className="flex shrink-0 gap-1">{item.custom && <button type="button" onClick={() => setCustomEditor(item)} aria-label={`Editar ${item.name}`} className="grid size-8 place-items-center rounded-xl text-[#356859] hover:bg-emerald-50"><Pencil size={15} /></button>}<button type="button" onClick={() => removeItem(item.lineId)} aria-label={`Quitar ${item.name}`} className="grid size-8 place-items-center rounded-xl text-[#9b4b3b] hover:bg-red-50"><Trash2 size={16} /></button></div>
-                </div>
-
-                {item.sellType === "kg" ? (
-                  <WeightInputs key={item.editVersion || item.lineId} item={item} onUpdate={updateQuantity} />
-                ) : (
-                  <div className="mt-3 flex items-center justify-between">
-                    <div className="flex items-center rounded-xl border border-[#ded9cc] bg-[#f8f6f0] p-1">
-                      <button type="button" onClick={() => item.quantity <= 1 ? removeItem(item.lineId) : updateQuantity(item.lineId, item.quantity - 1)} aria-label="Restar uno" className="grid size-8 place-items-center rounded-lg hover:bg-white"><Minus size={15} /></button>
-                      <span className="w-9 text-center text-sm font-black">{item.quantity}</span>
-                      <button type="button" disabled={Number.isFinite(item.stock) && item.quantity >= item.stock} onClick={() => updateQuantity(item.lineId, item.quantity + 1)} aria-label="Sumar uno" className="grid size-8 place-items-center rounded-lg hover:bg-white disabled:opacity-30"><Plus size={15} /></button>
-                    </div>
-                    <span className="text-base font-black">{money.format(item.price * item.quantity)}</span>
-                  </div>
-                )}
-                {item.sellType === "kg" && <p className="mt-3 text-right text-base font-black">{money.format(item.price * item.quantity)}</p>}
-              </article>
-            ))}
-          </div>
-
-          <div className="border-t border-[#ded9cc] bg-[#f8f6f0] p-5">
-            {user.role === "admin" && (
-              <label className="mb-4 block text-xs font-black uppercase tracking-wide text-[#66736b]">
-                Fecha de la venta
-                <input type="datetime-local" value={saleDate} onChange={(event) => setSaleDate(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3 text-sm font-bold normal-case outline-none focus:border-[#e76532] focus:ring-4 focus:ring-[#e76532]/10" />
-                <span className="mt-1.5 block text-[10px] font-semibold normal-case tracking-normal">Opcional. Solo se permiten fechas pasadas; déjala vacía para usar este momento.</span>
-              </label>
-            )}
-            <div className="mb-4 flex items-end justify-between"><span className="text-sm font-bold text-[#66736b]">Total a cobrar</span><span className="text-3xl font-black tracking-[-0.04em]">{money.format(total)}</span></div>
-            <button type="button" disabled={!canCheckout || checkingOut} onClick={handleCheckout} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#e76532] text-sm font-black text-white shadow-[0_10px_25px_rgb(231_101_50/25%)] transition hover:bg-[#bd4520] disabled:cursor-not-allowed disabled:bg-[#b7b7b2] disabled:shadow-none">
-              {checkingOut ? "Procesando venta..." : "Cobrar ahora"}
-              {!checkingOut && <span aria-hidden="true">→</span>}
-            </button>
-          </div>
-        </aside>
-      </div>
+      {cartOpen && (
+        <CartModal
+          cart={cart}
+          itemCount={itemCount}
+          total={total}
+          user={user}
+          saleDate={saleDate}
+          setSaleDate={setSaleDate}
+          canCheckout={canCheckout}
+          checkingOut={checkingOut}
+          onCheckout={handleCheckout}
+          onClose={() => setCartOpen(false)}
+          onClear={() => setCart([])}
+          onUpdateQuantity={updateQuantity}
+          onRemoveItem={removeItem}
+          onEditCustom={setCustomEditor}
+          cartFeedback={cartFeedback}
+        />
+      )}
       {customEditor && (
         <CustomSaleEditor
           key={customEditor.lineId || "new-custom-item"}
@@ -375,6 +373,149 @@ export default function POSPage() {
         />
       )}
     </div>
+  );
+}
+
+function CartModal({
+  cart,
+  itemCount,
+  total,
+  user,
+  saleDate,
+  setSaleDate,
+  canCheckout,
+  checkingOut,
+  onCheckout,
+  onClose,
+  onClear,
+  onUpdateQuantity,
+  onRemoveItem,
+  onEditCustom,
+  cartFeedback,
+}) {
+  const closeRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onCloseRef.current();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, []);
+
+  const requestClear = () => {
+    if (cart.length === 0) return;
+    if (window.confirm("¿Vaciar la venta actual? Se quitarán todos los artículos del carrito.")) onClear();
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#17221d]/60 backdrop-blur-sm sm:items-stretch sm:justify-end"
+      role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-title"
+        className="cart-sheet-in flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[30px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_30px_80px_rgb(23_34_29/45%)] sm:max-h-none sm:h-full sm:max-w-[440px] sm:rounded-none sm:rounded-l-[30px]"
+      >
+        <header className="relative overflow-hidden border-b border-[#ded9cc] bg-gradient-to-br from-[#fff1e7] via-[#fffdf8] to-[#eef5f0] px-5 py-5">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#e76532] via-[#e76532]/50 to-[#356859]" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span key={cartFeedback?.id || "idle-cart"} className={`grid size-11 shrink-0 place-items-center rounded-2xl bg-[#17221d] text-white shadow-[0_8px_20px_rgb(23_34_29/25%)] ${cartFeedback?.kind === "added" ? "basket-pop" : ""}`}><ShoppingBasket size={21} /></span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Mostrador</p>
+                <h2 id="cart-title" className="text-xl font-black tracking-[-0.03em]">Venta actual</h2>
+                <p className="text-xs font-semibold text-[#66736b]">{itemCount} {itemCount === 1 ? "artículo en el carrito" : "artículos en el carrito"}</p>
+              </div>
+            </div>
+            <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar carrito y seguir buscando" className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#ded9cc] bg-white/80 text-[#17221d] transition hover:bg-white hover:text-[#bd4520] focus:outline-none focus:ring-4 focus:ring-[#e76532]/20"><X size={20} /></button>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="text-[11px] font-semibold text-[#5f6b64]">Puedes cerrar esta ventana sin perder el carrito ni la búsqueda.</p>
+            {cart.length > 0 && <button type="button" onClick={requestClear} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#e7c8b8] bg-white/80 px-3 py-1.5 text-xs font-black text-[#bd4520] transition hover:bg-white"><Trash2 size={14} /> Vaciar</button>}
+          </div>
+        </header>
+
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {cart.length === 0 ? (
+            <div className="grid h-full min-h-56 place-items-center text-center">
+              <div>
+                <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-[#f4f1e8] text-[#c5c3bb]"><ShoppingBasket size={28} /></span>
+                <p className="text-sm font-black">Tu carrito está vacío</p>
+                <p className="mx-auto mt-1 max-w-56 text-xs text-[#66736b]">Cierra esta ventana y toca un producto para agregarlo.</p>
+                <button type="button" onClick={onClose} className="mt-4 rounded-xl bg-[#17221d] px-4 py-2.5 text-xs font-black text-white transition hover:bg-[#27473c]">Seguir vendiendo</button>
+              </div>
+            </div>
+          ) : cart.map((item) => (
+            <article key={item.lineId} className="rounded-2xl border border-[#e1dbce] bg-white p-3.5 shadow-[0_6px_18px_rgb(23_34_29/5%)]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2"><h3 className="truncate text-sm font-black">{item.name}</h3>{item.custom && <span className="shrink-0 rounded-md bg-[#e76532]/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#bd4520]">Libre</span>}</div>
+                  <p className="mt-0.5 text-xs font-semibold text-[#66736b]">{money.format(item.price)}{item.sellType === "kg" ? "/kg" : " c/u"}</p>
+                  {item.custom && <p className="mt-1 line-clamp-2 text-[11px] text-[#5f6b64]">{item.description}</p>}
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  {item.custom && <button type="button" onClick={() => onEditCustom(item)} aria-label={`Editar ${item.name}`} className="grid size-8 place-items-center rounded-xl text-[#356859] hover:bg-emerald-50"><Pencil size={15} /></button>}
+                  <button type="button" onClick={() => onRemoveItem(item.lineId)} aria-label={`Quitar ${item.name}`} className="grid size-8 place-items-center rounded-xl text-[#9b4b3b] hover:bg-red-50"><Trash2 size={16} /></button>
+                </div>
+              </div>
+
+              {item.sellType === "kg" ? (
+                <WeightInputs key={item.editVersion || item.lineId} item={item} onUpdate={onUpdateQuantity} />
+              ) : (
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="flex items-center rounded-xl border border-[#ded9cc] bg-[#f8f6f0] p-1">
+                    <button type="button" onClick={() => item.quantity <= 1 ? onRemoveItem(item.lineId) : onUpdateQuantity(item.lineId, item.quantity - 1)} aria-label="Restar uno" className="grid size-8 place-items-center rounded-lg hover:bg-white"><Minus size={15} /></button>
+                    <span className="w-9 text-center text-sm font-black">{item.quantity}</span>
+                    <button type="button" disabled={Number.isFinite(item.stock) && item.quantity >= item.stock} onClick={() => onUpdateQuantity(item.lineId, item.quantity + 1)} aria-label="Sumar uno" className="grid size-8 place-items-center rounded-lg hover:bg-white disabled:opacity-30"><Plus size={15} /></button>
+                  </div>
+                  <span className="text-base font-black">{money.format(item.price * item.quantity)}</span>
+                </div>
+              )}
+              {item.sellType === "kg" && <p className="mt-3 text-right text-base font-black">{money.format(item.price * item.quantity)}</p>}
+            </article>
+          ))}
+        </div>
+
+        <footer className="border-t border-[#ded9cc] bg-[#f8f6f0] p-5">
+          {user.role === "admin" && (
+            <label className="mb-4 block text-xs font-black uppercase tracking-wide text-[#66736b]">
+              Fecha de la venta
+              <input type="datetime-local" value={saleDate} onChange={(event) => setSaleDate(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3 text-sm font-bold normal-case outline-none focus:border-[#e76532] focus:ring-4 focus:ring-[#e76532]/10" />
+              <span className="mt-1.5 block text-[10px] font-semibold normal-case tracking-normal">Opcional. Solo se permiten fechas pasadas; déjala vacía para usar este momento.</span>
+            </label>
+          )}
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <span className="text-sm font-bold text-[#66736b]">Total a cobrar</span>
+            <span className="text-3xl font-black tracking-[-0.04em]">{money.format(total)}</span>
+          </div>
+          <button type="button" disabled={!canCheckout || checkingOut} onClick={onCheckout} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#e76532] text-sm font-black text-white shadow-[0_10px_25px_rgb(231_101_50/25%)] transition hover:bg-[#bd4520] disabled:cursor-not-allowed disabled:bg-[#b7b7b2] disabled:shadow-none">
+            {checkingOut ? "Procesando venta..." : "Cobrar ahora"}
+            {!checkingOut && <span aria-hidden="true">→</span>}
+          </button>
+          <button type="button" onClick={onClose} className="mt-2 flex h-11 w-full items-center justify-center rounded-xl text-xs font-black text-[#66736b] transition hover:bg-white hover:text-[#17221d]">Cerrar y seguir vendiendo</button>
+        </footer>
+      </section>
+    </div>,
+    document.body,
   );
 }
 
