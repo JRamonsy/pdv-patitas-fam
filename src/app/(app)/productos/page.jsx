@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
 import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, Wallet, X } from "lucide-react";
+import SuccessModal from "@/components/SuccessModal";
 
 const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
 const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo", health: "Salud", habitat: "Hábitat" };
@@ -21,6 +22,7 @@ export default function ProductosPage() {
   const [saving, setSaving] = useState(false);
   const [pendingProductId, setPendingProductId] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   const fetchProducts = async () => {
     const response = await fetch(`/api/products${storeQuery}`);
@@ -87,9 +89,13 @@ export default function ProductosPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo guardar el producto.");
-      await fetchProducts();
-      setNotice({ type: "success", text: form.id ? "Producto actualizado." : "Producto agregado al inventario." });
       closeForm();
+      setSuccess({ title: form.id ? "Producto actualizado" : "Producto guardado", description: `${form.name} se ${form.id ? "actualizó" : "agregó al inventario"} correctamente.` });
+      try {
+        await fetchProducts();
+      } catch {
+        setNotice({ type: "error", text: "El producto se guardó, pero no se pudo actualizar el inventario. Recarga la página." });
+      }
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
@@ -112,7 +118,7 @@ export default function ProductosPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo cambiar el estado.");
-      setNotice({ type: "success", text: nextActive ? `${product.name} está disponible nuevamente.` : `${product.name} fue desactivado.` });
+      setSuccess({ title: nextActive ? "Producto reactivado" : "Producto desactivado", description: nextActive ? `${product.name} está disponible nuevamente.` : `${product.name} ya no aparece en el punto de venta y se conserva en el historial.` });
     } catch (error) {
       setProducts((current) => current.map((item) => item.id === product.id ? { ...item, active: previousActive } : item));
       setNotice({ type: "error", text: error.message });
@@ -152,6 +158,8 @@ export default function ProductosPage() {
       </div>
 
       {notice && <div className={`mb-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status">{notice.type === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}{notice.text}</div>}
+
+      {success && <SuccessModal title={success.title} description={success.description} onClose={() => setSuccess(null)} />}
 
       {showForm && (
         <ProductFormModal
@@ -247,11 +255,13 @@ function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDi
   const price = product.sellType === "kg" ? product.pricePerKg : product.price;
   const low = product.stock <= (product.sellType === "kg" ? 2 : 3);
 
-  return <article ref={ref} className={`grid gap-4 p-5 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:px-6 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
+  return <article ref={ref} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:gap-4 sm:px-6 sm:py-4 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
     <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:border-[#bbb8af] hover:text-[#17221d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#e76532]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>
     <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className="rounded-lg bg-[#f1eee6] px-2 py-1 text-[10px] font-black uppercase tracking-wide text-[#66736b]">{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#5f6b64]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
-    <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#66736b]">/kg</small>}</p></div>
-    <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#bd4520]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>
-    <div className="flex gap-2 sm:justify-end"><button type="button" onClick={() => onEdit(product)} disabled={pending} className="flex h-10 items-center gap-2 rounded-xl border border-[#ded9cc] px-3 text-xs font-black hover:bg-[#f4f1e8] disabled:opacity-50"><Pencil size={15} /> Editar</button><button type="button" disabled={pending} onClick={() => onStatus(product, !product.active)} aria-label={inactive ? `Reactivar ${product.name}` : `Desactivar ${product.name}`} className={`grid size-10 place-items-center rounded-xl disabled:opacity-50 ${inactive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-red-50 text-[#9b4b3b] hover:bg-red-100"}`}>{pending ? <LoaderCircle className="animate-spin" size={16} /> : inactive ? <RotateCcw size={16} /> : <Archive size={16} />}</button></div>
+    <div className="col-start-2 grid grid-cols-2 gap-2 sm:contents">
+      <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#66736b]">/kg</small>}</p></div>
+      <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#bd4520]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>
+    </div>
+    <div className="col-start-2 flex gap-2 sm:col-auto sm:justify-end"><button type="button" onClick={() => onEdit(product)} disabled={pending} className="flex h-10 items-center gap-2 rounded-xl border border-[#ded9cc] px-3 text-xs font-black hover:bg-[#f4f1e8] disabled:opacity-50"><Pencil size={15} /> Editar</button><button type="button" disabled={pending} onClick={() => onStatus(product, !product.active)} aria-label={inactive ? `Reactivar ${product.name}` : `Desactivar ${product.name}`} className={`grid size-10 place-items-center rounded-xl disabled:opacity-50 ${inactive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-red-50 text-[#9b4b3b] hover:bg-red-100"}`}>{pending ? <LoaderCircle className="animate-spin" size={16} /> : inactive ? <RotateCcw size={16} /> : <Archive size={16} />}</button></div>
   </article>;
 }

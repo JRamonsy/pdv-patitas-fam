@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign, MessageSquareWarning, ReceiptText, RotateCcw, Store, TrendingUp, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
+import SuccessModal from "@/components/SuccessModal";
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
@@ -70,6 +71,7 @@ export default function GananciasPage() {
   const [totals, setTotals] = useState(null);
   const [workingId, setWorkingId] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [saleToCancel, setSaleToCancel] = useState(null);
   const [cancellationError, setCancellationError] = useState(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -143,7 +145,7 @@ export default function GananciasPage() {
         setNotice({ type: "error", text: "La venta se canceló, pero no se pudo actualizar el historial." });
         return;
       }
-      setNotice({ type: "success", text: "Venta cancelada y existencias repuestas." });
+      setSuccess({ title: "Venta cancelada", description: "La venta se canceló y se repusieron las existencias correspondientes." });
     } catch (error) {
       setCancellationError(error.message);
     } finally {
@@ -168,7 +170,7 @@ export default function GananciasPage() {
       } finally {
         setResetOpen(false);
       }
-      setNotice({ type: "success", text: `Historial reiniciado. Se eliminaron ${data.deleted} ventas.` });
+      setSuccess({ title: "Historial reiniciado", description: `Se eliminaron ${data.deleted} ventas del historial.` });
     } catch (error) {
       setResetError(error.message);
     } finally {
@@ -239,6 +241,7 @@ export default function GananciasPage() {
       </section>
 
       {notice && <div className={`mb-5 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold ${notice.type === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`} role="status">{notice.type === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}{notice.text}</div>}
+      {success && <SuccessModal title={success.title} description={success.description} onClose={() => setSuccess(null)} />}
       {!canCancelSales && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900"><AlertCircle size={19} /><span>El administrador desactivó las cancelaciones de ventas para esta sucursal.</span></div>}
 
       <div className="mb-3 flex items-end justify-between gap-3">

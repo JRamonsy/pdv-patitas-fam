@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
+import SuccessModal from "@/components/SuccessModal";
 import {
   AlertCircle,
   CheckCircle2,
@@ -61,6 +62,7 @@ export default function POSPage() {
   const [loading, setLoading] = useState(true);
   const [checkingOut, setCheckingOut] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [customEditor, setCustomEditor] = useState(null);
   const [cartFeedback, setCartFeedback] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -210,12 +212,16 @@ export default function POSPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "No se pudo completar la venta.");
 
-      const freshProducts = await loadProducts();
       setCart([]);
       setSaleDate("");
       setCartOpen(false);
-      setNotice({ type: "success", text: `Venta registrada por ${money.format(result.total)}.` });
-      setProducts(freshProducts);
+      setSuccess({ title: "Venta realizada", description: `La venta se registró correctamente por ${money.format(result.total)}.` });
+      try {
+        await loadProducts();
+      } catch {
+        setProducts([]);
+        setNotice({ type: "error", text: "La venta se registró, pero no se pudo actualizar el inventario. Recarga la página antes de continuar." });
+      }
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
@@ -225,6 +231,7 @@ export default function POSPage() {
 
   return (
     <div className="rise-in">
+      {success && <SuccessModal title={success.title} description={success.description} onClose={() => setSuccess(null)} />}
       <section className="mb-5 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Venta rápida</p>
@@ -295,7 +302,7 @@ export default function POSPage() {
 
           {loading ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-44 animate-pulse rounded-3xl bg-white/70" />)}
+              {Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-36 animate-pulse rounded-3xl bg-white/70" />)}
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="grid min-h-64 place-items-center rounded-3xl border border-dashed border-[#cfc8b8] bg-[#fffdf8]/50 p-8 text-center">
@@ -311,15 +318,15 @@ export default function POSPage() {
                     type="button"
                     disabled={soldOut}
                     onClick={() => addToCart(product)}
-                    className="group relative flex min-h-44 flex-col overflow-hidden rounded-3xl border border-[#d8d2c4] bg-white p-4 text-left shadow-[0_10px_28px_rgb(23_34_29/6%)] ring-1 ring-white transition hover:-translate-y-1 hover:border-[#e76532]/60 hover:shadow-[0_18px_40px_rgb(23_34_29/13%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-5"
+                    className="group relative flex min-h-36 flex-col overflow-hidden rounded-3xl border border-[#d8d2c4] bg-white p-3 text-left shadow-[0_10px_28px_rgb(23_34_29/6%)] ring-1 ring-white transition hover:-translate-y-1 hover:border-[#e76532]/60 hover:shadow-[0_18px_40px_rgb(23_34_29/13%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-4"
                   >
                     <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${product.sellType === "kg" ? "bg-[#356859]/75" : "bg-[#e76532]/75"}`} />
-                    <span className={`mb-5 grid size-10 place-items-center rounded-2xl ring-1 ${product.sellType === "kg" ? "bg-[#356859]/10 text-[#356859] ring-[#356859]/15" : "bg-[#e76532]/10 text-[#e76532] ring-[#e76532]/15"}`}>
-                      {product.sellType === "kg" ? <Weight size={20} /> : <PackageOpen size={20} />}
+                    <span className={`mb-2 grid size-8 place-items-center rounded-xl ring-1 ${product.sellType === "kg" ? "bg-[#356859]/10 text-[#356859] ring-[#356859]/15" : "bg-[#e76532]/10 text-[#e76532] ring-[#e76532]/15"}`}>
+                      {product.sellType === "kg" ? <Weight size={17} /> : <PackageOpen size={17} />}
                     </span>
                     <span className="block line-clamp-2 text-sm font-black leading-snug text-[#17221d] sm:text-base">{product.name}</span>
                     <span className="mt-1 block text-[11px] font-bold uppercase tracking-wide text-[#5f6b64]">{typeLabels[product.sellType] || "Producto"}</span>
-                    <span className="mt-auto flex items-center justify-between gap-2 pt-4">
+                    <span className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">
                       <span className="inline-flex items-baseline gap-0.5 rounded-full bg-[#f4f1e8] px-2.5 py-1 text-base font-black tracking-tight text-[#17221d] ring-1 ring-[#e3ddd0]">{money.format(getPrice(product))}<small className="text-[10px] font-bold text-[#66736b]">{product.sellType === "kg" ? "/kg" : ""}</small></span>
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black ${soldOut ? "bg-red-50 text-red-700" : "bg-[#356859]/10 text-[#356859]"}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${soldOut ? "bg-red-500" : "bg-[#356859]"}`} />{soldOut ? "Agotado" : `${product.stock} disp.`}</span>
                     </span>

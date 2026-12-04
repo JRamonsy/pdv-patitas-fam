@@ -59,11 +59,11 @@ export default function Navbar() {
         </div>
       </header>
 
-      <nav className={`fixed inset-x-3 bottom-3 z-50 grid ${links.length === 4 ? "grid-cols-4" : "grid-cols-3"} rounded-2xl border border-[#ded9cc] bg-[#fffdf8]/95 p-1.5 shadow-[0_16px_45px_rgb(23_34_29/18%)] backdrop-blur-xl md:hidden`} aria-label="Navegación móvil">
+      <nav className={`fixed inset-x-3 bottom-3 z-50 grid ${links.length === 4 ? "grid-cols-4" : "grid-cols-3"} rounded-2xl border border-[#365347] bg-[#17221d]/90 p-1.5 shadow-[0_8px_30px_rgb(23_34_29/35%)] backdrop-blur-xl md:hidden`} aria-label="Navegación móvil">
         {links.map(({ href, label, icon: Icon }) => {
           const path = href.split("?")[0];
           const active = pathname === path;
-          return <Link key={href} href={href} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] font-bold transition ${active ? "bg-[#17221d] text-white" : "text-[#66736b]"}`}><Icon size={18} />{label}</Link>;
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] font-bold transition ${active ? "bg-[#fffdf8] text-[#17221d]" : "text-[#e0e8e2] hover:bg-white/10"}`}><Icon size={18} />{label}</Link>;
         })}
       </nav>
     </>
