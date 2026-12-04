@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -26,6 +26,18 @@ function itemName(item) {
 
 function monthKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function dayKey(date = new Date()) {
+  return `${monthKey(date)}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function dayRange(day) {
+  const [year, month, date] = day.split("-").map(Number);
+  return {
+    from: new Date(year, month - 1, date, 0, 0, 0, 0).toISOString(),
+    to: new Date(year, month - 1, date, 23, 59, 59, 999).toISOString(),
+  };
 }
 
 function shiftMonth(month, delta) {
@@ -79,8 +91,58 @@ export default function GananciasPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
+  const [today, setToday] = useState("");
+  const [day, setDay] = useState("");
+  const [dailyResult, setDailyResult] = useState(null);
+  const [dailyRevision, setDailyRevision] = useState(0);
+  const todayRef = useRef("");
   const dataKey = `${selectedStoreId || "all"}:${month}:${user.role}`;
   const isLoading = loadedKey !== dataKey;
+  const dailyKey = `${selectedStoreId || "all"}:${day}:${user.role}:${dailyRevision}`;
+
+  useEffect(() => {
+    const updateToday = () => {
+      const nextToday = dayKey();
+      if (todayRef.current !== nextToday) {
+        const previousToday = todayRef.current;
+        todayRef.current = nextToday;
+        setToday(nextToday);
+        setDay((current) => !current || current === previousToday ? nextToday : current);
+      }
+    };
+    const refreshDay = () => {
+      updateToday();
+      setDailyRevision((current) => current + 1);
+    };
+    updateToday();
+    const interval = window.setInterval(refreshDay, 60000);
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!day) return;
+    let ignore = false;
+    const params = new URLSearchParams(dayRange(day));
+    if (selectedStoreId) params.set("storeId", selectedStoreId);
+    else if (user.role === "admin") params.set("allStores", "1");
+    fetch(`/api/sales?${params.toString()}`)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudo cargar el total diario.");
+        return normalizeSales(data);
+      })
+      .then((data) => {
+        if (!ignore) setDailyResult({ key: dailyKey, data });
+      })
+      .catch((error) => {
+        if (!ignore) setDailyResult({ key: dailyKey, error: error.message });
+      });
+    return () => { ignore = true; };
+  }, [day, selectedStoreId, user.role, dailyKey]);
 
   const requestSales = useCallback(async (targetMonth) => {
     const response = await fetch(buildSalesUrl(targetMonth, selectedStoreId, user.role));
@@ -139,6 +201,7 @@ export default function GananciasPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo cancelar la venta.");
       setSaleToCancel(null);
+      setDailyRevision((current) => current + 1);
       try {
         await refresh();
       } catch {
@@ -162,6 +225,7 @@ export default function GananciasPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo reiniciar el historial.");
       setSales([]);
+      setDailyRevision((current) => current + 1);
       try {
         await refresh();
       } catch {
@@ -180,6 +244,9 @@ export default function GananciasPage() {
 
   const isGlobalAdmin = user?.role === "admin" && !selectedStoreId;
   const isBranchAdmin = user?.role === "admin" && Boolean(selectedStoreId);
+  const dailyData = dailyResult?.key === dailyKey ? dailyResult.data : null;
+  const dailyError = dailyResult?.key === dailyKey ? dailyResult.error : null;
+  const dailyTotal = dailyData?.totals?.total ?? dailyData?.sales.filter((sale) => sale.status === "completed").reduce((sum, sale) => sum + sale.total, 0);
   const visibleSales = isLoading ? [] : sales;
   const branchName = user?.role === "seller" ? user.store?.name : visibleSales[0]?.store?.name;
   const monthTitle = monthLabel(month);
@@ -220,6 +287,21 @@ export default function GananciasPage() {
         <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Resumen del negocio</p>
         <h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Ventas y ganancias</h1>
         <p className="mt-2 text-sm text-[#66736b] sm:text-base">{isGlobalAdmin ? "Total general y detalle por sucursal." : branchName ? `Sucursal ${branchName}.` : "Consulta tus movimientos y controla cancelaciones desde un solo lugar."}</p>
+      </section>
+
+      <section aria-labelledby="daily-sales-title" className="mb-5 rounded-[28px] border border-[#e9c7b6] bg-[#fff8f2] p-4 shadow-[0_12px_40px_rgb(23_34_29/6%)] sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="daily-sales-title" className="text-xs font-black uppercase tracking-wide text-[#9d411f]">{day === today ? "Ventas de hoy" : "Ventas del día"}</h2>
+            <p role="status" className="mt-1 text-2xl font-black text-[#17221d]">{dailyError ? "No disponible" : dailyTotal == null ? "Cargando..." : money.format(dailyTotal)}</p>
+            <p className="mt-1 text-xs font-semibold text-[#66736b]">{isGlobalAdmin ? "Total de todas las sucursales." : "Total de esta sucursal."} No incluye ventas canceladas.</p>
+          </div>
+          <label className="text-xs font-bold text-[#66736b]">Consultar otra fecha
+            <input type="date" value={day} max={today} onChange={(event) => { if (event.target.value && event.target.value <= today) setDay(event.target.value); }} className={`${filterControl} block sm:w-48`} />
+          </label>
+        </div>
+        {dailyError && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{dailyError} <button type="button" onClick={() => setDailyRevision((current) => current + 1)} className="min-h-11 underline">Reintentar</button></p>}
+        {isGlobalAdmin && dailyData && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#ead8cb] pt-3">{dailyData.stores.map((store) => <p key={store.id} className="text-xs font-semibold text-[#5f6b64]">{store.name}: <strong className="text-[#17221d]">{money.format(store.total)}</strong></p>)}</div>}
       </section>
 
       <section className="mb-5 rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-4 shadow-[0_12px_40px_rgb(23_34_29/6%)] sm:p-5">
