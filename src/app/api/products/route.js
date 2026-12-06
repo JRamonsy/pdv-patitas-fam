@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { authErrorResponse, requireUser, resolveStore } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 
-const SELL_TYPES = new Set(["accessory", "bulk", "kg", "health", "habitat"]);
+const SELL_TYPES = new Set(["accessory", "bulk", "kg", "health", "habitat", "treats"]);
 
 function parseProduct(body) {
   const name = body.name?.trim();
@@ -14,7 +14,7 @@ function parseProduct(body) {
   const pricePerKg = sellType === "kg" ? Number(body.pricePerKg) : null;
 
   if (!name) throw new Error("Escribe el nombre del producto.");
-  if (!SELL_TYPES.has(sellType)) throw new Error("Selecciona un tipo de venta válido.");
+  if (!SELL_TYPES.has(sellType)) throw new Error("Selecciona un tipo de producto válido.");
   if (!Number.isFinite(cost) || cost < 0) throw new Error("El costo no es válido.");
   if (!Number.isFinite(stock) || stock < 0) throw new Error("Las existencias no son válidas.");
   if (sellType === "kg" && (!Number.isFinite(pricePerKg) || pricePerKg <= 0)) throw new Error("El precio por kilogramo debe ser mayor que cero.");

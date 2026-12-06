@@ -6,14 +6,18 @@ import { useSearchParams } from "next/navigation";
 import { DragDropProvider, useDraggable, useDroppable } from "@dnd-kit/react";
 import { AlertCircle, Archive, CheckCircle2, GripVertical, LoaderCircle, Package, Pencil, Plus, RotateCcw, Wallet, X } from "lucide-react";
 import SuccessModal from "@/components/SuccessModal";
+import StoreSelector from "@/components/StoreSelector";
+import { useAuth } from "@/components/AuthProvider";
+import { productTypeStyles } from "@/lib/product-types";
 
 const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
-const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo", health: "Salud", habitat: "Hábitat" };
+const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo", health: "Salud", habitat: "Hábitat", treats: "Premios" };
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 export default function ProductosPage() {
   const searchParams = useSearchParams();
-  const selectedStoreId = searchParams.get("storeId");
+  const user = useAuth();
+  const [selectedStoreId, setSelectedStoreId] = useState(searchParams.get("storeId") || "");
   const storeQuery = selectedStoreId ? `?storeId=${encodeURIComponent(selectedStoreId)}` : "";
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(emptyForm);
@@ -33,6 +37,7 @@ export default function ProductosPage() {
 
   useEffect(() => {
     let ignore = false;
+    if (user.role === "admin" && !selectedStoreId) return;
     fetch(`/api/products${storeQuery}`)
       .then((response) => {
         if (!response.ok) throw new Error();
@@ -50,7 +55,7 @@ export default function ProductosPage() {
     return () => {
       ignore = true;
     };
-  }, [storeQuery]);
+  }, [storeQuery, selectedStoreId, user.role]);
 
   const closeForm = useCallback(() => {
     setForm(emptyForm);
@@ -147,9 +152,11 @@ export default function ProductosPage() {
     <div className="rise-in">
       <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Inventario</p><h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Productos</h1><p className="mt-2 text-sm text-[#66736b] sm:text-base">Administra precios, existencias y disponibilidad.</p></div>
-        <button type="button" onClick={openCreate} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#17221d] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>
+        <button type="button" onClick={openCreate} disabled={user.role === "admin" && !selectedStoreId} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#17221d] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859] disabled:opacity-50"><Plus size={18} /> Nuevo producto</button>
       </section>
 
+      {user.role === "admin" && <StoreSelector value={selectedStoreId} disabled={saving || Boolean(pendingProductId) || showForm} onChange={(value) => { setProducts([]); setLoading(true); setSelectedStoreId(value); }} />}
+      {user.role === "admin" && !selectedStoreId && <p className="mb-5 text-sm font-bold text-[#66736b]">Selecciona la sucursal para consultar o agregar productos.</p>}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Productos activos" value={activeProducts.length} tone="green" />
         <Stat label="Inversión activa" value={money.format(activeInvestment)} icon={Wallet} />
@@ -174,7 +181,7 @@ export default function ProductosPage() {
 
       <p className="mb-3 text-xs font-bold text-[#66736b]">Usa el control <GripVertical className="mx-1 inline" size={14} aria-hidden="true" /> para arrastrar productos entre ambos inventarios.</p>
       <DragDropProvider onDragEnd={handleDragEnd}>
-        <InventoryArea id="active-products" title="Inventario activo" description="Estos productos aparecen en el punto de venta." products={activeProducts} loading={loading} onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
+        <InventoryArea id="active-products" title="Inventario activo" description="Estos productos aparecen en el punto de venta." products={activeProducts} loading={loading && (user.role !== "admin" || Boolean(selectedStoreId))} onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
         <InventoryArea id="inactive-products" title="Productos inactivos" description="Se conservan en el historial, pero no pueden venderse." products={inactiveProducts} inactive onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
       </DragDropProvider>
     </div>
@@ -218,7 +225,7 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
           {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input autoFocus name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
-            <Field label="Tipo de venta"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option><option value="health">Salud</option><option value="habitat">Hábitat</option></select></Field>
+            <Field label="Tipo de producto"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option><option value="health">Salud</option><option value="habitat">Hábitat</option><option value="treats">Premios</option></select></Field>
             <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => update("stock", event.target.value)} placeholder="0" className={fieldClass} /></Field>
             <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => update("cost", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>
             {form.sellType === "kg" ? <Field label="Precio por kg"><input name="pricePerKg" required type="number" min="0.01" step="0.01" value={form.pricePerKg} onChange={(event) => update("pricePerKg", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field> : <Field label="Precio de venta"><input name="price" required type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => update("price", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>}
@@ -257,7 +264,7 @@ function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDi
 
   return <article ref={ref} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:gap-4 sm:px-6 sm:py-4 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
     <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:border-[#bbb8af] hover:text-[#17221d] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#e76532]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>
-    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className="rounded-lg bg-[#f1eee6] px-2 py-1 text-[10px] font-black uppercase tracking-wide text-[#66736b]">{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#5f6b64]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
+    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className={`rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wide ${productTypeStyles[product.sellType]?.badge || "bg-[#f1eee6] text-[#66736b]"}`}>{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#5f6b64]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
     <div className="col-start-2 grid grid-cols-2 gap-2 sm:contents">
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#66736b]">/kg</small>}</p></div>
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#5f6b64]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#bd4520]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>

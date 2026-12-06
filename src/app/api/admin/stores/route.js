@@ -3,6 +3,16 @@ import { authErrorResponse, requireAdmin } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 
+export async function GET() {
+  try {
+    await requireAdmin();
+    const stores = await prisma.store.findMany({ where: { active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    return NextResponse.json({ stores });
+  } catch (error) {
+    return authErrorResponse(error) || NextResponse.json({ error: "No se pudieron cargar las sucursales." }, { status: 500 });
+  }
+}
+
 export async function PATCH(req) {
   try {
     const user = await requireAdmin();

@@ -1,12 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, AlertCircle, BarChart3, CheckCircle2, Eye, EyeOff, KeyRound, Package, RefreshCcw, ShieldCheck, ShoppingBasket, Store, UserCog, X } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, RefreshCcw, ShieldCheck, Store, UserCog, X } from "lucide-react";
 
-const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
+const todayKey = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+const activityUrl = (day, store, action, page) => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (day) {
+    const [year, month, date] = day.split("-").map(Number);
+    params.set("from", new Date(year, month - 1, date).toISOString());
+    params.set("to", new Date(year, month - 1, date + 1).toISOString());
+  }
+  if (store) params.set("storeId", store);
+  if (action) params.set("action", action);
+  return `/api/admin/dashboard?${params}`;
+};
 
 const activityLabels = {
   LOGIN_SUCCESS: "Inicio de sesión",
@@ -34,17 +47,32 @@ export default function AdminPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
+  const [day, setDay] = useState("");
+  const [activityStore, setActivityStore] = useState("");
+  const [activityAction, setActivityAction] = useState("");
+  const [page, setPage] = useState(1);
+  const [ready, setReady] = useState(false);
+  const url = activityUrl(day, activityStore, activityAction, page);
 
   const loadDashboard = async () => {
-    const response = await fetch("/api/admin/dashboard");
+    const response = await fetch(url);
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "No se pudo cargar el panel.");
     setData(result);
   };
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDay(todayKey());
+      setReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     let ignore = false;
-    fetch("/api/admin/dashboard")
+    fetch(url)
       .then((response) => response.json().then((result) => ({ response, result })))
       .then(({ response, result }) => {
         if (!response.ok) throw new Error(result.error);
@@ -57,7 +85,7 @@ export default function AdminPage() {
         if (!ignore) setLoading(false);
       });
     return () => { ignore = true; };
-  }, []);
+  }, [url, ready]);
 
   useEffect(() => {
     if (!notice) return;
@@ -79,24 +107,27 @@ export default function AdminPage() {
       {notice && <div role={notice.type === "success" ? "status" : "alert"} aria-live={notice.type === "success" ? "polite" : "assertive"} className={`rise-in fixed inset-x-5 bottom-5 z-50 flex items-start gap-3 rounded-2xl border bg-[#fffdf8] p-4 shadow-[0_18px_50px_rgb(23_34_29/22%)] sm:left-auto sm:w-[22rem] ${notice.type === "success" ? "border-emerald-200" : "border-red-200"}`}><span className={`grid size-9 shrink-0 place-items-center rounded-xl ${notice.type === "success" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{notice.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}</span><div className="min-w-0 flex-1"><p className={`text-[10px] font-black uppercase tracking-wide ${notice.type === "success" ? "text-emerald-700" : "text-red-700"}`}>{notice.type === "success" ? "Cambios guardados" : "No se pudo guardar"}</p><p className="mt-1 text-sm font-bold text-[#17221d]">{notice.text}</p></div><button type="button" onClick={() => setNotice(null)} aria-label="Cerrar mensaje" className="grid size-8 shrink-0 place-items-center rounded-lg text-[#66736b] hover:bg-[#f4f1e8]"><X size={16} /></button></div>}
 
       {data && <>
-        <section className="grid gap-3 sm:grid-cols-3"><Metric icon={ShoppingBasket} label="Ventas generales" value={money.format(data.totals.total)} tone="orange" /><Metric icon={Package} label="Costo general" value={money.format(data.totals.totalCost)} /><Metric icon={BarChart3} label="Ganancia general" value={money.format(data.totals.profit)} tone="green" /></section>
-
-        <section><SectionTitle icon={Store} title="Sucursales" subtitle="Entra al contexto de una sucursal y controla si sus vendedores pueden cancelar ventas." /><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.stores.map((store) => <StoreCard key={store.id} store={store} onUpdated={updated} onError={(text) => setNotice({ type: "error", text })} />)}</div></section>
+        <section><SectionTitle icon={Store} title="Permisos por sucursal" subtitle="Controla si los vendedores pueden cancelar ventas." /><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.stores.map((store) => <StoreCard key={store.id} store={store} onUpdated={updated} onError={(text) => setNotice({ type: "error", text })} />)}</div></section>
 
         <section><SectionTitle icon={UserCog} title="Usuarios y credenciales" subtitle="Los cambios de contraseña cierran todas las sesiones activas del usuario." /><div className="mt-4 grid gap-4 lg:grid-cols-3">{data.users.map((user) => <UserCard key={user.id} user={user} onUpdated={updated} onError={(text) => setNotice({ type: "error", text })} />)}</div></section>
 
-        <section><SectionTitle icon={Activity} title="Actividad reciente" subtitle="Operaciones de acceso, inventario, ventas y administración." /><div className="mt-4 overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_10px_35px_rgb(23_34_29/5%)]">{data.activities.length === 0 ? <p className="p-8 text-center text-sm font-bold text-[#66736b]">Aún no hay actividad registrada.</p> : <div className="divide-y divide-[#e5e0d5]">{data.activities.map((item) => <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_220px] sm:items-center sm:px-6"><div><p className="text-sm font-black">{activityLabels[item.action] || item.action}</p><p className="mt-1 text-xs font-semibold text-[#5f6b64]">{item.user?.displayName || "Sistema"}{item.store?.name ? ` · ${item.store.name}` : ""}</p>{activityDetail(item) && <p className="mt-1 text-xs text-[#66736b]">{activityDetail(item)}</p>}</div><time className="text-xs font-semibold text-[#66736b] sm:text-right">{dateTime.format(new Date(item.createdAt))}</time></div>)}</div>}</div></section>
+        <section><SectionTitle icon={Activity} title="Actividad" subtitle="Consulta accesos, inventario y operaciones." />
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <label className="text-xs font-bold text-[#66736b]">Fecha<input type="date" value={day} onChange={(event) => { setDay(event.target.value); setPage(1); }} className="mt-1 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3" /></label>
+            <label className="text-xs font-bold text-[#66736b]">Sucursal<select value={activityStore} onChange={(event) => { setActivityStore(event.target.value); setPage(1); }} className="mt-1 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3"><option value="">Todas</option>{data.stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
+            <label className="text-xs font-bold text-[#66736b]">Actividad<select value={activityAction} onChange={(event) => { setActivityAction(event.target.value); setPage(1); }} className="mt-1 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3"><option value="">Todas</option>{Object.entries(activityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          </div>
+          <div className="mt-4 overflow-hidden rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] shadow-[0_10px_35px_rgb(23_34_29/5%)]">{data.activities.length === 0 ? <p className="p-8 text-center text-sm font-bold text-[#66736b]">No hay actividad para estos filtros.</p> : <div className="divide-y divide-[#e5e0d5]">{data.activities.map((item) => <div key={item.id} className="grid gap-2 px-5 py-4 sm:grid-cols-[1fr_220px] sm:items-center sm:px-6"><div><p className="text-sm font-black">{activityLabels[item.action] || item.action}</p><p className="mt-1 text-xs font-semibold text-[#5f6b64]">{item.user?.displayName || "Sistema"}{item.store?.name ? ` · ${item.store.name}` : ""}</p>{activityDetail(item) && <p className="mt-1 text-xs text-[#66736b]">{activityDetail(item)}</p>}</div><time className="text-xs font-semibold text-[#66736b] sm:text-right">{dateTime.format(new Date(item.createdAt))}</time></div>)}</div>}</div>
+          <div className="mt-3 flex items-center justify-between gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-40">Anterior</button><span role="status" className="text-xs font-bold text-[#66736b]">{data.activityCount} actividades · Página {page}</span><button type="button" disabled={page * 30 >= data.activityCount} onClick={() => setPage(page + 1)} className="min-h-11 rounded-xl px-3 text-xs font-bold disabled:opacity-40">Siguiente</button></div>
+        </section>
       </>}
     </div>
   );
 }
 
-function Metric({ icon: Icon, label, value, tone }) { const style = tone === "orange" ? "bg-[#bd4520]/10 text-[#bd4520]" : tone === "green" ? "bg-[#356859]/10 text-[#356859]" : "bg-[#17221d]/5 text-[#17221d]"; return <div className="rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-5"><span className={`mb-5 grid size-10 place-items-center rounded-2xl ${style}`}><Icon size={20} /></span><p className="text-2xl font-black tracking-[-0.035em] sm:text-3xl">{value}</p><p className="mt-1 text-xs font-bold text-[#66736b]">{label}</p></div>; }
-
 function SectionTitle({ icon: Icon, title, subtitle }) { return <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#17221d] text-white"><Icon size={19} /></span><div><h2 className="text-xl font-black">{title}</h2><p className="mt-1 text-sm text-[#66736b]">{subtitle}</p></div></div>; }
 
 function StoreCard({ store, onUpdated, onError }) {
-  const query = `?storeId=${encodeURIComponent(store.id)}`;
   const [savingPermission, setSavingPermission] = useState(false);
 
   const updateCancellationPermission = async () => {
@@ -117,10 +148,8 @@ function StoreCard({ store, onUpdated, onError }) {
     }
   };
 
-  return <article className="rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgb(23_34_29/6%)] sm:p-6"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Sucursal</p><h3 className="mt-1 text-xl font-black">{store.name}</h3></div><span className="rounded-xl bg-[#356859]/10 px-3 py-2 text-xs font-black text-[#356859]">{store.products} productos</span></div><div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f1e8] p-4"><SmallStat label="Ventas" value={store.completedSales} /><SmallStat label="Ingresos" value={money.format(store.total)} /><SmallStat label="Ganancia" value={money.format(store.profit)} /></div><div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-[#ded9cc] bg-white p-4"><div><p className="text-xs font-black">Cancelaciones de vendedores</p><p className="mt-1 text-[10px] font-semibold text-[#66736b]">{store.sellerCanCancelSales ? "Los vendedores pueden cancelar ventas." : "Solo el administrador puede cancelar."}</p></div><button type="button" role="switch" aria-checked={store.sellerCanCancelSales} aria-label={`${store.sellerCanCancelSales ? "Desactivar" : "Activar"} cancelaciones para ${store.name}`} disabled={savingPermission} onClick={updateCancellationPermission} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${store.sellerCanCancelSales ? "bg-[#356859]" : "bg-[#b9bdb9]"}`}><span className={`absolute top-1 size-5 rounded-full bg-white shadow transition ${store.sellerCanCancelSales ? "left-6" : "left-1"}`} /></button></div><div className="mt-5 grid grid-cols-3 gap-2"><Link href={`/${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl bg-[#17221d] px-2 text-xs font-black text-white"><ShoppingBasket size={14} /> Vender</Link><Link href={`/productos${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><Package size={14} /> Productos</Link><Link href={`/ganancias${query}`} className="flex min-h-11 items-center justify-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-black hover:bg-[#f4f1e8]"><BarChart3 size={14} /> Ventas</Link></div></article>;
+  return <article className="rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgb(23_34_29/6%)] sm:p-6"><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#bd4520]">Sucursal</p><h3 className="mt-1 text-xl font-black">{store.name}</h3><div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-[#ded9cc] bg-white p-4"><div><p className="text-xs font-black">Cancelaciones de vendedores</p><p className="mt-1 text-[10px] font-semibold text-[#66736b]">{store.sellerCanCancelSales ? "Los vendedores pueden cancelar ventas." : "Solo el administrador puede cancelar."}</p></div><button type="button" role="switch" aria-checked={store.sellerCanCancelSales} aria-label={`${store.sellerCanCancelSales ? "Desactivar" : "Activar"} cancelaciones para ${store.name}`} disabled={savingPermission} onClick={updateCancellationPermission} className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${store.sellerCanCancelSales ? "bg-[#356859]" : "bg-[#b9bdb9]"}`}><span className={`absolute top-1 size-5 rounded-full bg-white shadow transition ${store.sellerCanCancelSales ? "left-6" : "left-1"}`} /></button></div></article>;
 }
-
-function SmallStat({ label, value }) { return <div className="min-w-0"><p className="truncate text-[9px] font-black uppercase tracking-wide text-[#5f6b64]">{label}</p><p className="mt-1 truncate text-sm font-black">{value}</p></div>; }
 
 function UserCard({ user, onUpdated, onError }) {
   const router = useRouter();

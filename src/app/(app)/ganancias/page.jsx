@@ -89,6 +89,7 @@ export default function GananciasPage() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetError, setResetError] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
+  const [historyDay, setHistoryDay] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
   const [today, setToday] = useState("");
@@ -108,6 +109,7 @@ export default function GananciasPage() {
         todayRef.current = nextToday;
         setToday(nextToday);
         setDay((current) => !current || current === previousToday ? nextToday : current);
+        setHistoryDay((current) => !previousToday || current === previousToday ? nextToday : current);
       }
     };
     const refreshDay = () => {
@@ -178,6 +180,7 @@ export default function GananciasPage() {
     if (!value || value > currentMonth) return;
     setNotice(null);
     setMonth(value);
+    setHistoryDay("");
   };
 
   const refresh = async () => {
@@ -261,19 +264,21 @@ export default function GananciasPage() {
   const canCancelSales = user.role === "admin" || user.store?.sellerCanCancelSales !== false;
   const search = normalizeSearch(productSearch);
   const activeStoreFilter = isGlobalAdmin && stores.some((store) => store.id === storeFilter) ? storeFilter : "";
-  const hasFilters = Boolean(statusFilter || productSearch || activeStoreFilter);
+  const hasFilters = Boolean(statusFilter || productSearch || activeStoreFilter || historyDay);
   const filteredSales = visibleSales.filter((sale) =>
     (!statusFilter || sale.status === statusFilter) &&
+    (!historyDay || dayKey(new Date(sale.createdAt)) === historyDay) &&
     (!activeStoreFilter || sale.storeId === activeStoreFilter) &&
     (!search || sale.items?.some((item) => normalizeSearch(item.product?.name || item.customName || "").includes(search)))
   );
-  const historyKey = JSON.stringify([dataKey, statusFilter, search, activeStoreFilter]);
+  const historyKey = JSON.stringify([dataKey, statusFilter, search, activeStoreFilter, historyDay]);
   const filteredEmptyText = "No hay ventas que coincidan con los filtros.";
 
   const clearFilters = () => {
     setStatusFilter("");
     setProductSearch("");
     setStoreFilter("");
+    setHistoryDay("");
   };
 
   const openCancellation = (sale) => {
@@ -352,6 +357,10 @@ export default function GananciasPage() {
           <label className="text-xs font-bold text-[#66736b]">
             Producto
             <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Buscar por nombre" className={filterControl} />
+          </label>
+          <label className="text-xs font-bold text-[#66736b]">
+            Fecha
+            <input type="date" value={historyDay} min={`${month}-01`} max={month === currentMonth ? today : dayKey(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0))} onChange={(event) => setHistoryDay(event.target.value)} className={filterControl} />
           </label>
           <label className="text-xs font-bold text-[#66736b]">
             Estado

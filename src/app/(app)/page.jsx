@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import ConfirmActionModal from "@/components/ConfirmActionModal";
 import SuccessModal from "@/components/SuccessModal";
+import StoreSelector from "@/components/StoreSelector";
+import { productTypeStyles } from "@/lib/product-types";
 import {
   AlertCircle,
   CheckCircle2,
@@ -28,6 +30,7 @@ const filters = [
   { value: "accessory", label: "Accesorios" },
   { value: "health", label: "Salud" },
   { value: "habitat", label: "Hábitat" },
+  { value: "treats", label: "Premios" },
 ];
 
 const typeLabels = {
@@ -36,6 +39,7 @@ const typeLabels = {
   accessory: "Accesorio",
   health: "Salud",
   habitat: "Hábitat",
+  treats: "Premios",
   unit: "Pieza",
   service: "Servicio / otro",
 };
@@ -52,7 +56,8 @@ function getPrice(product) {
 export default function POSPage() {
   const user = useAuth();
   const searchParams = useSearchParams();
-  const selectedStoreId = searchParams.get("storeId");
+  const [selectedStoreId, setSelectedStoreId] = useState(searchParams.get("storeId") || "");
+  const [pendingStoreId, setPendingStoreId] = useState(null);
   const storeQuery = selectedStoreId ? `?storeId=${encodeURIComponent(selectedStoreId)}` : "";
   const activeProductsUrl = `/api/products?active=true${selectedStoreId ? `&storeId=${encodeURIComponent(selectedStoreId)}` : ""}`;
   const [products, setProducts] = useState([]);
@@ -79,6 +84,7 @@ export default function POSPage() {
 
   useEffect(() => {
     let ignore = false;
+    if (user.role === "admin" && !selectedStoreId) return;
     fetch(activeProductsUrl)
       .then((response) => {
         if (!response.ok) throw new Error();
@@ -96,7 +102,7 @@ export default function POSPage() {
     return () => {
       ignore = true;
     };
-  }, [activeProductsUrl]);
+  }, [activeProductsUrl, selectedStoreId, user.role]);
 
   useEffect(() => {
     if (!cartFeedback) return;
@@ -184,7 +190,7 @@ export default function POSPage() {
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const itemCount = cart.reduce((sum, item) => sum + (item.sellType === "kg" ? 1 : item.quantity), 0);
-  const canCheckout = cart.length > 0 && cart.every((item) => item.quantity > 0 && (!Number.isFinite(item.stock) || item.quantity <= item.stock));
+  const canCheckout = (user.role !== "admin" || Boolean(selectedStoreId)) && cart.length > 0 && cart.every((item) => item.quantity > 0 && (!Number.isFinite(item.stock) || item.quantity <= item.stock));
 
   const handleCheckout = async () => {
     if (!canCheckout || checkingOut) return;
@@ -239,7 +245,7 @@ export default function POSPage() {
           <p className="mt-2 max-w-xl text-sm text-[#66736b] sm:text-base">Selecciona productos, ajusta cantidades y cobra en pocos pasos.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button type="button" onClick={() => setCustomEditor({})} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#bd4520] px-5 text-sm font-black text-white shadow-[0_10px_25px_rgb(189_69_32/22%)] transition hover:bg-[#963619]">
+          <button type="button" disabled={user.role === "admin" && !selectedStoreId} onClick={() => setCustomEditor({})} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#bd4520] px-5 text-sm font-black text-white shadow-[0_10px_25px_rgb(189_69_32/22%)] transition hover:bg-[#963619] disabled:opacity-50">
             <FilePlus2 size={18} /> Venta libre
           </button>
           <button type="button" onClick={() => setCartOpen(true)} className="flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#17221d] px-5 text-left text-white shadow-[0_10px_25px_rgb(23_34_29/22%)] transition hover:bg-[#27473c]">
@@ -259,6 +265,12 @@ export default function POSPage() {
         </div>
       </section>
 
+      {user.role === "admin" && <StoreSelector value={selectedStoreId} disabled={checkingOut || Boolean(customEditor)} onChange={(value) => {
+        if (cart.length) setPendingStoreId(value);
+        else { setProducts([]); setLoading(true); setSelectedStoreId(value); }
+      }} />}
+      {pendingStoreId !== null && <ConfirmActionModal title="Cambiar de sucursal" description="Se vaciará la canasta para evitar mezclar productos de distintas sucursales." confirmLabel="Vaciar y cambiar" onClose={() => setPendingStoreId(null)} onConfirm={() => { setCart([]); setCartOpen(false); setProducts([]); setLoading(true); setSelectedStoreId(pendingStoreId); setPendingStoreId(null); }} />}
+      {user.role === "admin" && !selectedStoreId && <p className="mb-5 text-sm font-bold text-[#66736b]">Selecciona la sucursal donde se realizará la venta.</p>}
       {cartFeedback && (
         <div key={cartFeedback.id} className={`cart-feedback fixed left-1/2 top-20 z-[80] flex w-[calc(100%-2rem)] max-w-sm items-center gap-3 rounded-2xl border px-4 py-3 shadow-[0_16px_45px_rgb(23_34_29/22%)] ${cartFeedback.kind === "added" ? "border-emerald-200 bg-[#f3faf6] text-emerald-900" : cartFeedback.kind === "limit" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-[#ded9cc] bg-[#fffdf8] text-[#17221d]"}`} role="status" aria-live="polite">
           <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${cartFeedback.kind === "added" ? "bg-[#356859] text-white" : "bg-[#e76532]/10 text-[#bd4520]"}`}><CheckCircle2 size={19} /></span>
@@ -300,7 +312,7 @@ export default function POSPage() {
             </div>
           </div>
 
-          {loading ? (
+          {user.role === "admin" && !selectedStoreId ? null : loading ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {Array.from({ length: 8 }).map((_, index) => <div key={index} className="h-36 animate-pulse rounded-3xl bg-white/70" />)}
             </div>
@@ -320,8 +332,8 @@ export default function POSPage() {
                     onClick={() => addToCart(product)}
                     className="group relative flex min-h-36 flex-col overflow-hidden rounded-3xl border border-[#d8d2c4] bg-white p-3 text-left shadow-[0_10px_28px_rgb(23_34_29/6%)] ring-1 ring-white transition hover:-translate-y-1 hover:border-[#e76532]/60 hover:shadow-[0_18px_40px_rgb(23_34_29/13%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-4"
                   >
-                    <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${product.sellType === "kg" ? "bg-[#356859]/75" : "bg-[#e76532]/75"}`} />
-                    <span className={`mb-2 grid size-8 place-items-center rounded-xl ring-1 ${product.sellType === "kg" ? "bg-[#356859]/10 text-[#356859] ring-[#356859]/15" : "bg-[#e76532]/10 text-[#e76532] ring-[#e76532]/15"}`}>
+                    <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${productTypeStyles[product.sellType]?.bar || "bg-[#e76532]"}`} />
+                    <span className={`mb-2 grid size-8 place-items-center rounded-xl ${productTypeStyles[product.sellType]?.badge || "bg-[#e76532]/10 text-[#bd4520]"}`}>
                       {product.sellType === "kg" ? <Weight size={17} /> : <PackageOpen size={17} />}
                     </span>
                     <span className="block line-clamp-2 text-sm font-black leading-snug text-[#17221d] sm:text-base">{product.name}</span>
