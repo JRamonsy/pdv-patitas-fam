@@ -13,8 +13,8 @@ const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN
 const dateTime = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" });
 const monthFormatter = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" });
 const salesPerPage = 15;
-const filterControl = "mt-1 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3 text-sm font-semibold text-[#17221d] focus:border-[#e76532] focus:outline-none focus:ring-4 focus:ring-[#e76532]/10";
-const pageButton = "flex min-h-11 items-center gap-1 rounded-xl border border-[#ded9cc] px-2 text-xs font-bold hover:bg-white disabled:opacity-40 sm:px-3";
+const filterControl = "mt-1 h-11 w-full rounded-xl border border-[#d8d8dd] bg-white px-3 text-sm font-semibold text-[#1c1c1e] focus:border-[#303034] focus:outline-none focus:ring-4 focus:ring-[#303034]/10";
+const pageButton = "flex min-h-11 items-center gap-1 rounded-xl border border-[#d8d8dd] px-2 text-xs font-bold hover:bg-white disabled:opacity-40 sm:px-3";
 
 function normalizeSearch(value) {
   return value.toLocaleLowerCase("es-MX").normalize("NFD").replace(/\p{M}/gu, "").trim();
@@ -289,40 +289,40 @@ export default function GananciasPage() {
   return (
     <div className="rise-in">
       <section className="mb-6">
-        <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#e76532]">Resumen del negocio</p>
+        <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#303034]">Resumen del negocio</p>
         <h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Ventas y ganancias</h1>
-        <p className="mt-2 text-sm text-[#66736b] sm:text-base">{isGlobalAdmin ? "Total general y detalle por sucursal." : branchName ? `Sucursal ${branchName}.` : "Consulta tus movimientos y controla cancelaciones desde un solo lugar."}</p>
+        <p className="mt-2 text-sm text-[#636366] sm:text-base">{isGlobalAdmin ? "Total general y detalle por sucursal." : branchName ? `Sucursal ${branchName}.` : "Consulta tus movimientos y controla cancelaciones desde un solo lugar."}</p>
       </section>
 
-      <section aria-labelledby="daily-sales-title" className="mb-5 rounded-[28px] border border-[#e9c7b6] bg-[#fff8f2] p-4 shadow-[0_12px_40px_rgb(23_34_29/6%)] sm:p-5">
+      <section aria-labelledby="daily-sales-title" className="mb-5 rounded-[28px] border border-[#e5e5ea] bg-[#ffffff] p-4 shadow-[0_12px_40px_rgb(28_28_30/6%)] sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 id="daily-sales-title" className="text-xs font-black uppercase tracking-wide text-[#9d411f]">{day === today ? "Ventas de hoy" : "Ventas del día"}</h2>
-            <p role="status" className="mt-1 text-2xl font-black text-[#17221d]">{dailyError ? "No disponible" : dailyTotal == null ? "Cargando..." : money.format(dailyTotal)}</p>
-            <p className="mt-1 text-xs font-semibold text-[#66736b]">{isGlobalAdmin ? "Total de todas las sucursales." : "Total de esta sucursal."} No incluye ventas canceladas.</p>
+            <h2 id="daily-sales-title" className="text-xs font-black uppercase tracking-wide text-[#48484a]">{day === today ? "Ventas de hoy" : "Ventas del día"}</h2>
+            <p role="status" className="mt-1 text-2xl font-black text-[#1c1c1e]">{dailyError ? "No disponible" : dailyTotal == null ? "Cargando..." : money.format(dailyTotal)}</p>
+            <p className="mt-1 text-xs font-semibold text-[#636366]">{isGlobalAdmin ? "Total de todas las sucursales." : "Total de esta sucursal."} No incluye ventas canceladas.</p>
           </div>
-          <label className="text-xs font-bold text-[#66736b]">Consultar otra fecha
+          <label className="text-xs font-bold text-[#636366]">Consultar otra fecha
             <input type="date" value={day} max={today} onChange={(event) => { if (event.target.value && event.target.value <= today) setDay(event.target.value); }} className={`${filterControl} block sm:w-48`} />
           </label>
         </div>
         {dailyError && <p role="alert" className="mt-3 text-sm font-bold text-red-700">{dailyError} <button type="button" onClick={() => setDailyRevision((current) => current + 1)} className="min-h-11 underline">Reintentar</button></p>}
-        {isGlobalAdmin && dailyData && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#ead8cb] pt-3">{dailyData.stores.map((store) => <p key={store.id} className="text-xs font-semibold text-[#5f6b64]">{store.name}: <strong className="text-[#17221d]">{money.format(store.total)}</strong></p>)}</div>}
+        {isGlobalAdmin && dailyData && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#e5e5ea] pt-3">{dailyData.stores.map((store) => <p key={store.id} className="text-xs font-semibold text-[#636366]">{store.name}: <strong className="text-[#1c1c1e]">{money.format(store.total)}</strong></p>)}</div>}
       </section>
 
-      <section className="mb-5 rounded-[28px] border border-[#ded9cc] bg-[#fffdf8] p-4 shadow-[0_12px_40px_rgb(23_34_29/6%)] sm:p-5">
+      <section className="mb-5 rounded-[28px] border border-[#d8d8dd] bg-[#ffffff] p-4 shadow-[0_12px_40px_rgb(28_28_30/6%)] sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-wide text-[#66736b]">Mes</p>
+            <p className="text-xs font-black uppercase tracking-wide text-[#636366]">Mes</p>
             <div className="mt-2 flex items-center gap-2">
-              <button type="button" onClick={() => changeMonth(shiftMonth(month, -1))} aria-label="Mes anterior" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:bg-[#f4f1e8]"><ChevronLeft size={19} /></button>
-              <input type="month" value={month} max={currentMonth} onChange={(event) => changeMonth(event.target.value)} aria-label="Seleccionar mes" className="h-11 min-w-0 flex-1 rounded-xl border border-[#ded9cc] bg-white px-3 text-sm font-bold outline-none focus:border-[#e76532] focus:ring-4 focus:ring-[#e76532]/10 sm:w-56 sm:flex-none" />
-              <button type="button" onClick={() => canGoNext && changeMonth(shiftMonth(month, 1))} disabled={!canGoNext} aria-label="Mes siguiente" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:bg-[#f4f1e8] disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight size={19} /></button>
+              <button type="button" onClick={() => changeMonth(shiftMonth(month, -1))} aria-label="Mes anterior" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:bg-[#f2f2f7]"><ChevronLeft size={19} /></button>
+              <input type="month" value={month} max={currentMonth} onChange={(event) => changeMonth(event.target.value)} aria-label="Seleccionar mes" className="h-11 min-w-0 flex-1 rounded-xl border border-[#d8d8dd] bg-white px-3 text-sm font-bold outline-none focus:border-[#303034] focus:ring-4 focus:ring-[#303034]/10 sm:w-56 sm:flex-none" />
+              <button type="button" onClick={() => canGoNext && changeMonth(shiftMonth(month, 1))} disabled={!canGoNext} aria-label="Mes siguiente" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:bg-[#f2f2f7] disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight size={19} /></button>
             </div>
-            <p className="mt-2 text-xs font-semibold text-[#66736b]">Mostrando ventas de {monthTitle}.</p>
+            <p className="mt-2 text-xs font-semibold text-[#636366]">Mostrando ventas de {monthTitle}.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {month !== currentMonth && <button type="button" onClick={() => changeMonth(currentMonth)} className="h-11 rounded-xl border border-[#ded9cc] bg-white px-4 text-sm font-black text-[#66736b] hover:bg-[#f4f1e8]">Mes actual</button>}
-            {isBranchAdmin && <Link href="/ganancias" className="flex h-11 items-center rounded-xl border border-[#ded9cc] bg-white px-4 text-sm font-black text-[#356859] hover:bg-[#f4f1e8]">Ver todas las sucursales</Link>}
+            {month !== currentMonth && <button type="button" onClick={() => changeMonth(currentMonth)} className="h-11 rounded-xl border border-[#d8d8dd] bg-white px-4 text-sm font-black text-[#636366] hover:bg-[#f2f2f7]">Mes actual</button>}
+            {isBranchAdmin && <Link href="/ganancias" className="flex h-11 items-center rounded-xl border border-[#d8d8dd] bg-white px-4 text-sm font-black text-[#356859] hover:bg-[#f2f2f7]">Ver todas las sucursales</Link>}
           </div>
         </div>
       </section>
@@ -332,8 +332,8 @@ export default function GananciasPage() {
       {!canCancelSales && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900"><AlertCircle size={19} /><span>El administrador desactivó las cancelaciones de ventas para esta sucursal.</span></div>}
 
       <div className="mb-3 flex items-end justify-between gap-3">
-        <div><p className="text-xs font-black uppercase tracking-wide text-[#66736b]">{isGlobalAdmin ? "Total general" : "Resumen del mes"}</p><h2 className="text-xl font-black">{monthTitle}</h2></div>
-        {isGlobalAdmin && <p className="text-xs font-bold text-[#66736b]">Suma de sucursales</p>}
+        <div><p className="text-xs font-black uppercase tracking-wide text-[#636366]">{isGlobalAdmin ? "Total general" : "Resumen del mes"}</p><h2 className="text-xl font-black">{monthTitle}</h2></div>
+        {isGlobalAdmin && <p className="text-xs font-bold text-[#636366]">Suma de sucursales</p>}
       </div>
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Metric icon={CircleDollarSign} label="Ventas netas" value={money.format(visibleTotals.total)} tone="orange" />
@@ -343,26 +343,26 @@ export default function GananciasPage() {
 
       {isGlobalAdmin && !isLoading && (
         <section className="mb-6">
-          <div className="mb-3 flex items-center justify-between gap-3"><h2 className="font-black">Por sucursal</h2><p className="text-xs font-bold text-[#66736b]">{stores.length} {stores.length === 1 ? "sucursal" : "sucursales"}</p></div>
-          {stores.length === 0 ? <div className="rounded-2xl border border-[#ded9cc] bg-[#fffdf8] p-6 text-center text-sm font-bold text-[#66736b]">No hay sucursales activas.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{stores.map((store) => <StoreCard key={store.id} store={store} />)}</div>}
+          <div className="mb-3 flex items-center justify-between gap-3"><h2 className="font-black">Por sucursal</h2><p className="text-xs font-bold text-[#636366]">{stores.length} {stores.length === 1 ? "sucursal" : "sucursales"}</p></div>
+          {stores.length === 0 ? <div className="rounded-2xl border border-[#d8d8dd] bg-[#ffffff] p-6 text-center text-sm font-bold text-[#636366]">No hay sucursales activas.</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{stores.map((store) => <StoreCard key={store.id} store={store} />)}</div>}
         </section>
       )}
 
-      <section aria-labelledby="sales-filters-title" className="mb-4 rounded-2xl border border-[#ded9cc] bg-[#fffdf8] p-4">
+      <section aria-labelledby="sales-filters-title" className="mb-4 rounded-2xl border border-[#d8d8dd] bg-[#ffffff] p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="sales-filters-title" className="font-black">Filtrar ventas</h2>
-          <button type="button" onClick={clearFilters} disabled={!hasFilters} className="min-h-11 rounded-xl px-2 text-xs font-bold text-[#356859] hover:bg-[#f4f1e8] disabled:opacity-40">Limpiar filtros</button>
+          <button type="button" onClick={clearFilters} disabled={!hasFilters} className="min-h-11 rounded-xl px-2 text-xs font-bold text-[#356859] hover:bg-[#f2f2f7] disabled:opacity-40">Limpiar filtros</button>
         </div>
         <div className={`grid gap-3 sm:grid-cols-2 ${isGlobalAdmin ? "lg:grid-cols-3" : ""}`}>
-          <label className="text-xs font-bold text-[#66736b]">
+          <label className="text-xs font-bold text-[#636366]">
             Producto
             <input type="search" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} placeholder="Buscar por nombre" className={filterControl} />
           </label>
-          <label className="text-xs font-bold text-[#66736b]">
+          <label className="text-xs font-bold text-[#636366]">
             Fecha
             <input type="date" value={historyDay} min={`${month}-01`} max={month === currentMonth ? today : dayKey(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0))} onChange={(event) => setHistoryDay(event.target.value)} className={filterControl} />
           </label>
-          <label className="text-xs font-bold text-[#66736b]">
+          <label className="text-xs font-bold text-[#636366]">
             Estado
             <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className={filterControl}>
               <option value="">Todas</option>
@@ -371,7 +371,7 @@ export default function GananciasPage() {
             </select>
           </label>
           {isGlobalAdmin && (
-            <label className="text-xs font-bold text-[#66736b]">
+            <label className="text-xs font-bold text-[#636366]">
               Sucursal
               <select value={activeStoreFilter} onChange={(event) => setStoreFilter(event.target.value)} disabled={isLoading || stores.length === 0} className={filterControl}>
                 <option value="">Todas las sucursales</option>
@@ -380,7 +380,7 @@ export default function GananciasPage() {
             </label>
           )}
         </div>
-        <p role="status" className="mt-3 text-xs font-semibold text-[#66736b]">
+        <p role="status" className="mt-3 text-xs font-semibold text-[#636366]">
           {isLoading ? "Cargando ventas..." : `${filteredSales.length} de ${visibleSales.length} ventas del mes`}
         </p>
       </section>
@@ -446,12 +446,12 @@ export default function GananciasPage() {
 }
 
 function Metric({ icon: Icon, label, value, tone }) {
-  const style = tone === "orange" ? "bg-[#e76532]/10 text-[#bd4520]" : tone === "green" ? "bg-[#356859]/10 text-[#356859]" : "bg-[#17221d]/5 text-[#17221d]";
-  return <div className="rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-5"><span className={`mb-5 grid size-10 place-items-center rounded-2xl ${style}`}><Icon size={20} /></span><p className="text-2xl font-black tracking-[-0.035em] sm:text-3xl">{value}</p><p className="mt-1 text-xs font-bold text-[#66736b]">{label}</p></div>;
+  const style = tone === "orange" ? "bg-[#303034]/10 text-[#242426]" : tone === "green" ? "bg-[#356859]/10 text-[#356859]" : "bg-[#1c1c1e]/5 text-[#1c1c1e]";
+  return <div className="rounded-3xl border border-[#d8d8dd] bg-[#ffffff] p-5"><span className={`mb-5 grid size-10 place-items-center rounded-2xl ${style}`}><Icon size={20} /></span><p className="text-2xl font-black tracking-[-0.035em] sm:text-3xl">{value}</p><p className="mt-1 text-xs font-bold text-[#636366]">{label}</p></div>;
 }
 
 function StoreCard({ store }) {
-  return <article className="rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">Sucursal</p><h3 className="mt-1 text-lg font-black">{store.name}</h3></div><span className="grid size-10 place-items-center rounded-2xl bg-[#356859]/10 text-[#356859]"><Store size={19} /></span></div><div className="mt-5 grid grid-cols-2 gap-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">Ventas</p><p className="mt-1 font-black">{money.format(store.total)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">Ganancia</p><p className={`mt-1 font-black ${store.profit < 0 ? "text-red-700" : "text-[#356859]"}`}>{money.format(store.profit)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">Costo</p><p className="mt-1 font-black">{money.format(store.totalCost)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#66736b]">Completadas</p><p className="mt-1 font-black">{store.salesCount}</p></div></div><Link href={`/ganancias?storeId=${encodeURIComponent(store.id)}`} className="mt-5 flex h-10 items-center justify-center rounded-xl border border-[#ded9cc] text-xs font-black text-[#356859] hover:bg-[#f4f1e8]">Ver detalle</Link></article>;
+  return <article className="rounded-3xl border border-[#d8d8dd] bg-[#ffffff] p-5"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Sucursal</p><h3 className="mt-1 text-lg font-black">{store.name}</h3></div><span className="grid size-10 place-items-center rounded-2xl bg-[#356859]/10 text-[#356859]"><Store size={19} /></span></div><div className="mt-5 grid grid-cols-2 gap-3"><div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Ventas</p><p className="mt-1 font-black">{money.format(store.total)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Ganancia</p><p className={`mt-1 font-black ${store.profit < 0 ? "text-red-700" : "text-[#356859]"}`}>{money.format(store.profit)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Costo</p><p className="mt-1 font-black">{money.format(store.totalCost)}</p></div><div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Completadas</p><p className="mt-1 font-black">{store.salesCount}</p></div></div><Link href={`/ganancias?storeId=${encodeURIComponent(store.id)}`} className="mt-5 flex h-10 items-center justify-center rounded-xl border border-[#d8d8dd] text-xs font-black text-[#356859] hover:bg-[#f2f2f7]">Ver detalle</Link></article>;
 }
 
 function SalesHistory({ title, sales, loading, workingId, onCancel, canCancelSales, emptyText, icon: Icon = CalendarDays, action }) {
@@ -461,30 +461,30 @@ function SalesHistory({ title, sales, loading, workingId, onCancel, canCancelSal
   const start = (currentPage - 1) * salesPerPage;
 
   return (
-    <section aria-label={title} className="mb-4 overflow-hidden rounded-2xl border border-[#ded9cc] bg-[#fffdf8]">
-      <header className="flex items-center justify-between gap-3 border-b border-[#ded9cc] px-4 py-3">
+    <section aria-label={title} className="mb-4 overflow-hidden rounded-2xl border border-[#d8d8dd] bg-[#ffffff]">
+      <header className="flex items-center justify-between gap-3 border-b border-[#d8d8dd] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Icon className="shrink-0 text-[#66736b]" size={18} />
+          <Icon className="shrink-0 text-[#636366]" size={18} />
           <h2 className="break-words font-black">{title}</h2>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3">
-          {!loading && <span className="text-xs font-semibold text-[#66736b]">{sales.length} {sales.length === 1 ? "venta" : "ventas"}</span>}
+          {!loading && <span className="text-xs font-semibold text-[#636366]">{sales.length} {sales.length === 1 ? "venta" : "ventas"}</span>}
           {action}
         </div>
       </header>
       {loading ? (
-        <p className="px-4 py-6 text-center text-sm text-[#66736b]">Cargando ventas...</p>
+        <p className="px-4 py-6 text-center text-sm text-[#636366]">Cargando ventas...</p>
       ) : sales.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-[#66736b]">{emptyText}</p>
+        <p className="px-4 py-6 text-center text-sm text-[#636366]">{emptyText}</p>
       ) : (
-        <ul className="divide-y divide-[#e5e0d5]">
+        <ul className="divide-y divide-[#e5e5ea]">
           {sales.slice(start, start + salesPerPage).map((sale) => (
             <SaleRow key={sale.id} sale={sale} working={workingId === sale.id} onCancel={onCancel} canCancelSales={canCancelSales} />
           ))}
         </ul>
       )}
       {pageCount > 1 && (
-        <nav aria-label={`Páginas de ventas: ${title}`} className="flex items-center justify-between gap-2 border-t border-[#ded9cc] px-3 py-2 text-[#66736b] sm:px-4">
+        <nav aria-label={`Páginas de ventas: ${title}`} className="flex items-center justify-between gap-2 border-t border-[#d8d8dd] px-3 py-2 text-[#636366] sm:px-4">
           <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} className={pageButton}><ChevronLeft size={16} />Anterior</button>
           <p role="status" className="text-center text-xs font-bold">Página {currentPage} de {pageCount}</p>
           <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount} className={pageButton}>Siguiente<ChevronRight size={16} /></button>
@@ -500,36 +500,36 @@ function SaleRow({ sale, working, onCancel, canCancelSales }) {
   const names = items.map(itemName).join(", ");
 
   return (
-    <li className={cancelled ? "bg-[#f4f1e8]/60" : ""}>
+    <li className={cancelled ? "bg-[#f2f2f7]/60" : ""}>
       <details className="group">
-        <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2.5 hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#e76532] sm:gap-4 sm:px-4 [&::-webkit-details-marker]:hidden">
+        <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2.5 hover:bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#303034] sm:gap-4 sm:px-4 [&::-webkit-details-marker]:hidden">
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <time dateTime={sale.createdAt} className="text-xs font-black sm:text-sm">{dateTime.format(new Date(sale.createdAt))}</time>
               <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${cancelled ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}>{cancelled ? "Cancelada" : "Completada"}</span>
             </span>
-            {names && <span className="mt-0.5 block truncate text-xs text-[#66736b]">{names}</span>}
+            {names && <span className="mt-0.5 block truncate text-xs text-[#636366]">{names}</span>}
           </span>
           <span className="grid gap-0.5 text-right tabular-nums sm:grid-cols-[repeat(2,minmax(7rem,auto))] sm:gap-4">
-            <span className="text-xs font-black sm:text-sm"><span className="sr-only sm:not-sr-only sm:block sm:text-[10px] sm:font-semibold sm:text-[#66736b]">Total </span>{money.format(sale.total)}</span>
-            <span className={`text-[11px] font-bold sm:text-sm ${cancelled ? "text-[#66736b]" : "text-[#356859]"}`}><span className="font-semibold text-[#66736b] sm:block sm:text-[10px]">Ganancia </span>{cancelled ? "—" : money.format(sale.profit)}</span>
+            <span className="text-xs font-black sm:text-sm"><span className="sr-only sm:not-sr-only sm:block sm:text-[10px] sm:font-semibold sm:text-[#636366]">Total </span>{money.format(sale.total)}</span>
+            <span className={`text-[11px] font-bold sm:text-sm ${cancelled ? "text-[#636366]" : "text-[#356859]"}`}><span className="font-semibold text-[#636366] sm:block sm:text-[10px]">Ganancia </span>{cancelled ? "—" : money.format(sale.profit)}</span>
           </span>
-          <ChevronDown aria-hidden="true" size={16} className="text-[#66736b] group-open:rotate-180" />
+          <ChevronDown aria-hidden="true" size={16} className="text-[#636366] group-open:rotate-180" />
         </summary>
-        <div className="mx-3 space-y-3 border-t border-[#e5e0d5] py-3 text-sm sm:mx-4">
+        <div className="mx-3 space-y-3 border-t border-[#e5e5ea] py-3 text-sm sm:mx-4">
           <div>
             <p className="font-bold">Productos</p>
             {items.length ? (
-              <ul className="mt-1 space-y-1 text-[#5f6b64]">
+              <ul className="mt-1 space-y-1 text-[#636366]">
                 {items.map((item) => (
                   <li key={item.id} className="break-words">
                     {itemName(item)}
-                    {item.customName && <span className="ml-2 rounded-md bg-[#e76532]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#bd4520]">Venta libre</span>}
+                    {item.customName && <span className="ml-2 rounded-md bg-[#303034]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#242426]">Venta libre</span>}
                     {item.customName && item.description && <p className="text-xs">{item.description}</p>}
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-[#66736b]">Sin productos registrados.</p>}
+            ) : <p className="text-[#636366]">Sin productos registrados.</p>}
           </div>
           {cancelled && (
             <div className="break-words text-red-800">
@@ -570,19 +570,19 @@ function CancellationModal({ sale, saving, error, onClose, onConfirm }) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#17221d]/55 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="cancellation-title" className="w-full rounded-t-[28px] bg-[#fffdf8] shadow-2xl sm:max-w-lg sm:rounded-[28px]">
-        <div className="flex items-center justify-between border-b border-[#ded9cc] px-5 py-4 sm:px-6">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1c1c1e]/55 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="cancellation-title" className="w-full rounded-t-[28px] bg-[#ffffff] shadow-2xl sm:max-w-lg sm:rounded-[28px]">
+        <div className="flex items-center justify-between border-b border-[#d8d8dd] px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-red-100 text-red-700"><MessageSquareWarning size={20} /></span><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-700">Cancelación</p><h2 id="cancellation-title" className="text-lg font-black">Indica qué ocurrió</h2></div></div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar cancelación" className="grid size-10 place-items-center rounded-xl hover:bg-[#f4f1e8] disabled:opacity-50"><X size={20} /></button>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar cancelación" className="grid size-10 place-items-center rounded-xl hover:bg-[#f2f2f7] disabled:opacity-50"><X size={20} /></button>
         </div>
         <form onSubmit={submit} className="p-5 sm:p-6">
-          <div className="rounded-2xl bg-[#f4f1e8] px-4 py-3"><p className="text-xs font-bold text-[#66736b]">Venta por cancelar</p><p className="mt-1 text-xl font-black">{money.format(sale.total)}</p><p className="mt-1 text-xs font-semibold text-[#66736b]">{dateTime.format(new Date(sale.createdAt))}</p></div>
-          <label className="mt-5 block text-xs font-black uppercase tracking-wide text-[#66736b]">Motivo de la cancelación<textarea autoFocus required maxLength={300} rows={4} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej. El cliente devolvió el producto porque recibió una presentación incorrecta." className="mt-2 w-full resize-none rounded-2xl border border-[#ded9cc] bg-white p-3.5 text-sm font-semibold normal-case tracking-normal text-[#17221d] outline-none focus:border-red-400 focus:ring-4 focus:ring-red-100" /></label>
-          <div className="mt-1 flex justify-end text-[10px] font-semibold text-[#66736b]">{reason.length}/300</div>
-          <p className="mt-3 text-xs text-[#66736b]">Las existencias de los productos regresarán al inventario.</p>
+          <div className="rounded-2xl bg-[#f2f2f7] px-4 py-3"><p className="text-xs font-bold text-[#636366]">Venta por cancelar</p><p className="mt-1 text-xl font-black">{money.format(sale.total)}</p><p className="mt-1 text-xs font-semibold text-[#636366]">{dateTime.format(new Date(sale.createdAt))}</p></div>
+          <label className="mt-5 block text-xs font-black uppercase tracking-wide text-[#636366]">Motivo de la cancelación<textarea autoFocus required maxLength={300} rows={4} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Ej. El cliente devolvió el producto porque recibió una presentación incorrecta." className="mt-2 w-full resize-none rounded-2xl border border-[#d8d8dd] bg-white p-3.5 text-sm font-semibold normal-case tracking-normal text-[#1c1c1e] outline-none focus:border-red-400 focus:ring-4 focus:ring-red-100" /></label>
+          <div className="mt-1 flex justify-end text-[10px] font-semibold text-[#636366]">{reason.length}/300</div>
+          <p className="mt-3 text-xs text-[#636366]">Las existencias de los productos regresarán al inventario.</p>
           {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p>}
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={onClose} disabled={saving} className="h-11 rounded-xl px-5 text-sm font-black text-[#66736b] hover:bg-[#f4f1e8] disabled:opacity-50">Regresar</button><button type="submit" disabled={saving || !reason.trim()} className="h-11 rounded-xl bg-red-700 px-6 text-sm font-black text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Cancelando..." : "Confirmar cancelación"}</button></div>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={onClose} disabled={saving} className="h-11 rounded-xl px-5 text-sm font-black text-[#636366] hover:bg-[#f2f2f7] disabled:opacity-50">Regresar</button><button type="submit" disabled={saving || !reason.trim()} className="h-11 rounded-xl bg-red-700 px-6 text-sm font-black text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Cancelando..." : "Confirmar cancelación"}</button></div>
         </form>
       </section>
     </div>,

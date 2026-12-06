@@ -34,17 +34,17 @@ export default function SuccessModal({ title, description, onClose }) {
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-5 text-[#17221d] shadow-2xl backdrop:bg-[#17221d]/55 sm:p-6"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-[#d8d8dd] bg-[#ffffff] p-5 text-[#1c1c1e] shadow-2xl backdrop:bg-[#1c1c1e]/55 sm:p-6"
     >
       <div className="flex items-start gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700"><CheckCircle2 size={25} aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-lg font-black">{title}</h2>
-          <p id={descriptionId} className="mt-1 text-sm text-[#66736b]">{description}</p>
+          <p id={descriptionId} className="mt-1 text-sm text-[#636366]">{description}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Cerrar" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[#f4f1e8]"><X size={20} /></button>
+        <button type="button" onClick={onClose} aria-label="Cerrar" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[#f2f2f7]"><X size={20} /></button>
       </div>
-      <button ref={buttonRef} type="button" onClick={onClose} className="mt-5 min-h-11 w-full rounded-xl bg-[#bd4520] px-4 text-sm font-black text-white hover:bg-[#963619]">Entendido</button>
+      <button ref={buttonRef} type="button" onClick={onClose} className="mt-5 min-h-11 w-full rounded-xl bg-[#242426] px-4 text-sm font-black text-white hover:bg-[#48484a]">Entendido</button>
     </dialog>,
     document.body,
   );

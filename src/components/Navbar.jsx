@@ -37,33 +37,33 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#ded9cc]/80 bg-[#fffdf8]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-[#d8d8dd]/80 bg-[#ffffff]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
           <Link href={user.role === "admin" ? "/admin" : "/"} className="flex min-w-0 items-center gap-3">
-            <Image src="/huella-logo-patitas-fam.png" alt="" width={40} height={40} priority className="size-10 shrink-0 rounded-2xl bg-black object-contain p-1 shadow-[0_8px_20px_rgb(23_34_29/22%)]" />
-            <span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#66736b]">{user.role === "admin" ? (storeId ? "Vista administrativa" : "Administración general") : "Punto de venta"}</span><span className="block truncate text-base font-black leading-tight tracking-[-0.03em] text-[#17221d] sm:text-lg">{brandName}</span></span>
+            <Image src="/huella-logo-patitas-fam.png" alt="" width={40} height={40} priority className="size-10 shrink-0 rounded-2xl bg-black object-contain p-1 shadow-[0_8px_20px_rgb(28_28_30/22%)]" />
+            <span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#636366]">{user.role === "admin" ? (storeId ? "Vista administrativa" : "Administración general") : "Punto de venta"}</span><span className="block truncate text-base font-black leading-tight tracking-[-0.03em] text-[#1c1c1e] sm:text-lg">{brandName}</span></span>
           </Link>
 
-          <nav className="hidden items-center gap-1 rounded-2xl border border-[#ded9cc] bg-white/70 p-1 md:flex" aria-label="Navegación principal">
+          <nav className="hidden items-center gap-1 rounded-2xl border border-[#d8d8dd] bg-white/70 p-1 md:flex" aria-label="Navegación principal">
             {links.map(({ href, label, icon: Icon }) => {
               const path = href.split("?")[0];
               const active = pathname === path;
-              return <Link key={href} href={href} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${active ? "bg-[#17221d] text-white shadow-sm" : "text-[#66736b] hover:bg-[#f4f1e8] hover:text-[#17221d]"}`}><Icon size={17} />{label}</Link>;
+              return <Link key={href} href={href} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${active ? "bg-[#1c1c1e] text-white shadow-sm" : "text-[#636366] hover:bg-[#f2f2f7] hover:text-[#1c1c1e]"}`}><Icon size={17} />{label}</Link>;
             })}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="hidden text-right lg:block"><p className="max-w-40 truncate text-xs font-black">{user.displayName}</p><p className="text-[10px] font-semibold uppercase tracking-wide text-[#66736b]">{user.role === "admin" ? "Administrador" : "Vendedor"}</p></div>
-            <button type="button" onClick={logout} aria-label="Cerrar sesión" className="grid size-10 place-items-center rounded-xl border border-[#ded9cc] bg-white text-[#66736b] hover:bg-red-50 hover:text-red-700"><LogOut size={17} /></button>
+            <div className="hidden text-right lg:block"><p className="max-w-40 truncate text-xs font-black">{user.displayName}</p><p className="text-[10px] font-semibold uppercase tracking-wide text-[#636366]">{user.role === "admin" ? "Administrador" : "Vendedor"}</p></div>
+            <button type="button" onClick={logout} aria-label="Cerrar sesión" className="grid size-10 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:bg-red-50 hover:text-red-700"><LogOut size={17} /></button>
           </div>
         </div>
       </header>
 
-      <nav className={`fixed inset-x-3 bottom-3 z-50 grid ${links.length === 4 ? "grid-cols-4" : "grid-cols-3"} rounded-2xl border border-[#365347] bg-[#17221d]/90 p-1.5 shadow-[0_8px_30px_rgb(23_34_29/35%)] backdrop-blur-xl md:hidden`} aria-label="Navegación móvil">
+      <nav className={`fixed inset-x-3 bottom-3 z-50 grid ${links.length === 4 ? "grid-cols-4" : "grid-cols-3"} rounded-[24px] border border-white/80 bg-white/90 p-1.5 shadow-[0_12px_40px_rgb(28_28_30/14%)] backdrop-blur-xl md:hidden`} aria-label="Navegación móvil">
         {links.map(({ href, label, icon: Icon }) => {
           const path = href.split("?")[0];
           const active = pathname === path;
-          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] font-bold transition ${active ? "bg-[#fffdf8] text-[#17221d]" : "text-[#e0e8e2] hover:bg-white/10"}`}><Icon size={18} />{label}</Link>;
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] font-bold transition ${active ? "bg-[#1c1c1e] text-white shadow-sm" : "text-[#636366] hover:bg-[#f2f2f7]"}`}><Icon size={18} />{label}</Link>;
         })}
       </nav>
     </>

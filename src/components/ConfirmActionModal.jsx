@@ -46,7 +46,7 @@ export default function ConfirmActionModal({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border border-[#ded9cc] bg-[#fffdf8] p-5 text-[#17221d] shadow-2xl backdrop:bg-[#17221d]/55 sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border border-[#d8d8dd] bg-[#ffffff] p-5 text-[#1c1c1e] shadow-2xl backdrop:bg-[#1c1c1e]/55 sm:p-6"
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onClose();
@@ -54,11 +54,11 @@ export default function ConfirmActionModal({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id={titleId} className="text-lg font-black">{title}</h2>
-        <button type="button" onClick={onClose} disabled={pending} aria-label="Cerrar" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[#f4f1e8] disabled:opacity-50">
+        <button type="button" onClick={onClose} disabled={pending} aria-label="Cerrar" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[#f2f2f7] disabled:opacity-50">
           <X size={20} />
         </button>
       </div>
-      <p id={descriptionId} className="mt-1 text-sm text-[#66736b]">{description}</p>
+      <p id={descriptionId} className="mt-1 text-sm text-[#636366]">{description}</p>
       <form onSubmit={(event) => {
         event.preventDefault();
         if (canConfirm) onConfirm();
@@ -66,12 +66,12 @@ export default function ConfirmActionModal({
         {confirmationText && (
           <label className="mt-4 block text-sm font-bold">
             Escribe {confirmationText} para confirmar
-            <input ref={initialFocusRef} type="text" autoComplete="off" spellCheck={false} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} readOnly={pending} className="mt-2 h-11 w-full rounded-xl border border-[#ded9cc] bg-white px-3 font-semibold focus:border-red-400 focus:outline-none focus:ring-4 focus:ring-red-100" />
+            <input ref={initialFocusRef} type="text" autoComplete="off" spellCheck={false} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} readOnly={pending} className="mt-2 h-11 w-full rounded-xl border border-[#d8d8dd] bg-white px-3 font-semibold focus:border-red-400 focus:outline-none focus:ring-4 focus:ring-red-100" />
           </label>
         )}
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p>}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button ref={confirmationText ? undefined : initialFocusRef} type="button" onClick={onClose} disabled={pending} className="min-h-11 rounded-xl px-4 text-sm font-bold text-[#66736b] hover:bg-[#f4f1e8] disabled:opacity-50">{backLabel}</button>
+          <button ref={confirmationText ? undefined : initialFocusRef} type="button" onClick={onClose} disabled={pending} className="min-h-11 rounded-xl px-4 text-sm font-bold text-[#636366] hover:bg-[#f2f2f7] disabled:opacity-50">{backLabel}</button>
           <button type="submit" disabled={!canConfirm} className="min-h-11 rounded-xl bg-red-700 px-4 text-sm font-black text-white hover:bg-red-800 disabled:opacity-50">{pending ? pendingLabel : confirmLabel}</button>
         </div>
       </form>
