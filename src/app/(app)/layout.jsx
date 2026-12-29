@@ -10,7 +10,7 @@ export default async function AppLayout({ children }) {
   return (
     <AuthProvider user={user}>
       <Navbar />
-      <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+      <main className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-[84px] sm:px-6 sm:pt-[100px] lg:px-8 lg:pb-10">
         {children}
       </main>
     </AuthProvider>

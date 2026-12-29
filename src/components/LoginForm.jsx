@@ -24,7 +24,7 @@ export default function LoginForm() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo iniciar sesión.");
-      router.replace(data.user.role === "admin" ? "/admin" : "/");
+      router.replace(data.user.role === "admin" ? "/admin" : "/pdv");
       router.refresh();
     } catch (loginError) {
       setError(loginError.message);

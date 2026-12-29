@@ -10,7 +10,7 @@ import StoreSelector from "@/components/StoreSelector";
 import { useAuth } from "@/components/AuthProvider";
 import { productTypeStyles } from "@/lib/product-types";
 
-const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "" };
+const emptyForm = { id: null, name: "", cost: "", price: "", pricePerKg: "", stock: "", sellType: "", imageUrl: "" };
 const typeLabels = { accessory: "Accesorio", bulk: "Bulto", kg: "Por kilogramo", health: "Salud", habitat: "Hábitat", treats: "Premios" };
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
@@ -64,7 +64,7 @@ export default function ProductosPage() {
 
   const openCreate = () => {
     setNotice(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, storeId: selectedStoreId });
     setShowForm(true);
   };
 
@@ -78,6 +78,7 @@ export default function ProductosPage() {
       pricePerKg: product.pricePerKg || "",
       stock: product.stock ?? "",
       sellType: product.sellType,
+      imageUrl: product.imageUrl || "",
     });
     setShowForm(true);
   };
@@ -87,7 +88,7 @@ export default function ProductosPage() {
     setSaving(true);
     setNotice(null);
     try {
-      const response = await fetch(`/api/products${storeQuery}`, {
+      const response = await fetch(`/api/products${form.id ? storeQuery : ""}`, {
         method: form.id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -97,7 +98,13 @@ export default function ProductosPage() {
       closeForm();
       setSuccess({ title: form.id ? "Producto actualizado" : "Producto guardado", description: `${form.name} se ${form.id ? "actualizó" : "agregó al inventario"} correctamente.` });
       try {
-        await fetchProducts();
+        if (!form.id && form.storeId !== selectedStoreId) {
+          setProducts([]);
+          setLoading(true);
+          setSelectedStoreId(form.storeId);
+        } else {
+          await fetchProducts();
+        }
       } catch {
         setNotice({ type: "error", text: "El producto se guardó, pero no se pudo actualizar el inventario. Recarga la página." });
       }
@@ -152,11 +159,11 @@ export default function ProductosPage() {
     <div className="rise-in">
       <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#303034]">Inventario</p><h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Productos</h1><p className="mt-2 text-sm text-[#636366] sm:text-base">Administra precios, existencias y disponibilidad.</p></div>
-        <button type="button" onClick={openCreate} disabled={user.role === "admin" && !selectedStoreId} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#1c1c1e] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859] disabled:opacity-50"><Plus size={18} /> Nuevo producto</button>
+        {user.role === "admin" && <button type="button" onClick={openCreate} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#1c1c1e] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>}
       </section>
 
       {user.role === "admin" && <StoreSelector value={selectedStoreId} disabled={saving || Boolean(pendingProductId) || showForm} onChange={(value) => { setProducts([]); setLoading(true); setSelectedStoreId(value); }} />}
-      {user.role === "admin" && !selectedStoreId && <p className="mb-5 text-sm font-bold text-[#636366]">Selecciona la sucursal para consultar o agregar productos.</p>}
+      {user.role === "admin" && !selectedStoreId && <p className="mb-5 text-sm font-bold text-[#636366]">Selecciona la sucursal para consultar sus productos.</p>}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Productos activos" value={activeProducts.length} tone="green" />
         <Stat label="Inversión activa" value={money.format(activeInvestment)} icon={Wallet} />
@@ -179,10 +186,10 @@ export default function ProductosPage() {
         />
       )}
 
-      <p className="mb-3 text-xs font-bold text-[#636366]">Usa el control <GripVertical className="mx-1 inline" size={14} aria-hidden="true" /> para arrastrar productos entre ambos inventarios.</p>
+      {user.role === "admin" && <p className="mb-3 text-xs font-bold text-[#636366]">Usa el control <GripVertical className="mx-1 inline" size={14} aria-hidden="true" /> para arrastrar productos entre ambos inventarios.</p>}
       <DragDropProvider onDragEnd={handleDragEnd}>
-        <InventoryArea id="active-products" title="Inventario activo" description="Estos productos aparecen en el punto de venta." products={activeProducts} loading={loading && (user.role !== "admin" || Boolean(selectedStoreId))} onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
-        <InventoryArea id="inactive-products" title="Productos inactivos" description="Se conservan en el historial, pero no pueden venderse." products={inactiveProducts} inactive onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} />
+        <InventoryArea id="active-products" title="Inventario activo" description="Estos productos aparecen en el punto de venta." products={activeProducts} loading={loading && (user.role !== "admin" || Boolean(selectedStoreId))} onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} readOnly={user.role !== "admin"} />
+        <InventoryArea id="inactive-products" title="Productos inactivos" description="Se conservan en el historial, pero no pueden venderse." products={inactiveProducts} inactive onEdit={editProduct} onStatus={changeStatus} pendingProductId={pendingProductId} readOnly={user.role !== "admin"} />
       </DragDropProvider>
     </div>
   );
@@ -221,10 +228,12 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
         </div>
 
         <form onSubmit={onSubmit} className="p-5 sm:p-6">
-          <p className="mb-5 text-sm text-[#636366]">Todos los campos son necesarios para vender sin errores.</p>
+          {!form.id && <StoreSelector value={form.storeId} onChange={(value) => update("storeId", value)} disabled={saving} required />}
+          <p className="mb-5 text-sm text-[#636366]">La imagen es opcional; los demás campos son necesarios para vender.</p>
           {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input autoFocus name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
+            <Field label="Enlace de imagen (opcional)" className="sm:col-span-2"><input name="imageUrl" type="url" maxLength={2048} value={form.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} placeholder="https://ejemplo.com/imagen.jpg" className={fieldClass} /></Field>
             <Field label="Tipo de producto"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option><option value="health">Salud</option><option value="habitat">Hábitat</option><option value="treats">Premios</option></select></Field>
             <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => update("stock", event.target.value)} placeholder="0" className={fieldClass} /></Field>
             <Field label={form.sellType === "kg" ? "Costo por kg" : "Costo unitario"}><input name="cost" required type="number" min="0" step="0.01" value={form.cost} onChange={(event) => update("cost", event.target.value)} placeholder="$ 0.00" className={fieldClass} /></Field>
@@ -243,32 +252,32 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
 
 function Stat({ label, value, tone, icon: Icon = Package, className = "" }) { const color = tone === "green" ? "bg-[#356859]/10 text-[#356859]" : tone === "orange" ? "bg-[#303034]/10 text-[#242426]" : "bg-[#1c1c1e]/5 text-[#1c1c1e]"; return <div className={`rounded-2xl border border-[#d8d8dd] bg-[#ffffff] p-4 sm:p-5 ${className}`}><span className={`mb-3 grid size-8 place-items-center rounded-xl ${color}`}><Icon size={16} /></span><p className="text-2xl font-black">{value}</p><p className="mt-0.5 text-xs font-bold text-[#636366]">{label}</p></div>; }
 
-function InventoryArea({ id, title, description, products, loading = false, inactive = false, onEdit, onStatus, pendingProductId }) {
+function InventoryArea({ id, title, description, products, loading = false, inactive = false, onEdit, onStatus, pendingProductId, readOnly }) {
   const { ref, isDropTarget } = useDroppable({ id, accept: "product" });
   return <section ref={ref} aria-label={title} className={`${inactive ? "mt-6 bg-[#ffffff]/70" : "bg-[#ffffff] shadow-[0_12px_40px_rgb(28_28_30/6%)]"} overflow-hidden rounded-[28px] border transition ${isDropTarget ? inactive ? "border-[#303034] bg-[#f2f2f7] ring-4 ring-[#303034]/10" : "border-[#356859] bg-[#f3faf6] ring-4 ring-[#356859]/10" : "border-[#d8d8dd]"}`}>
     <div className="flex items-center justify-between gap-4 border-b border-[#d8d8dd] px-5 py-4 sm:px-6"><div><h2 className={`font-black ${inactive ? "text-[#636366]" : ""}`}>{title}</h2><p className="mt-0.5 text-xs text-[#636366]">{description}</p></div><span className={`rounded-full px-3 py-1 text-xs font-black ${isDropTarget ? inactive ? "bg-[#303034] text-white" : "bg-[#356859] text-white" : "bg-[#f2f2f7] text-[#636366]"}`}>{isDropTarget ? "Soltar aquí" : products.length}</span></div>
-    {loading ? <div className="p-8 text-center text-sm font-bold text-[#636366]">Cargando inventario...</div> : products.length === 0 ? <EmptyProducts inactive={inactive} isDropTarget={isDropTarget} /> : <ProductList products={products} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pendingProductId={pendingProductId} />}
+    {loading ? <div className="p-8 text-center text-sm font-bold text-[#636366]">Cargando inventario...</div> : products.length === 0 ? <EmptyProducts inactive={inactive} isDropTarget={isDropTarget} /> : <ProductList products={products} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pendingProductId={pendingProductId} readOnly={readOnly} />}
   </section>;
 }
 
 function EmptyProducts({ inactive, isDropTarget }) { return <div className={`grid min-h-40 place-items-center p-8 text-center transition ${isDropTarget ? "scale-[1.01]" : ""}`}><div><Package className={`mx-auto mb-3 ${isDropTarget ? inactive ? "text-[#303034]" : "text-[#356859]" : "text-[#aeaeb2]"}`} size={34} /><p className="font-black">{isDropTarget ? "Suelta el producto aquí" : inactive ? "No hay productos inactivos" : "No hay productos activos"}</p><p className="mt-1 text-sm text-[#636366]">{inactive ? "Arrastra aquí un producto para ocultarlo del punto de venta." : "Agrega o reactiva un producto para comenzar a vender."}</p></div></div>; }
 
-function ProductList({ products, onEdit, onStatus, inactive = false, pendingProductId }) {
-  return <div className="divide-y divide-[#e5e5ea]">{products.map((product) => <DraggableProduct key={product.id} product={product} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pending={pendingProductId === product.id} dragDisabled={Boolean(pendingProductId)} />)}</div>;
+function ProductList({ products, onEdit, onStatus, inactive = false, pendingProductId, readOnly }) {
+  return <div className="divide-y divide-[#e5e5ea]">{products.map((product) => <DraggableProduct key={product.id} product={product} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pending={pendingProductId === product.id} dragDisabled={readOnly || Boolean(pendingProductId)} readOnly={readOnly} />)}</div>;
 }
 
-function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDisabled }) {
+function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDisabled, readOnly }) {
   const { ref, handleRef, isDragging } = useDraggable({ id: product.id, type: "product", disabled: dragDisabled, data: { name: product.name, active: product.active } });
   const price = product.sellType === "kg" ? product.pricePerKg : product.price;
   const low = product.stock <= (product.sellType === "kg" ? 2 : 3);
 
   return <article ref={ref} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:gap-4 sm:px-6 sm:py-4 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
-    <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:border-[#aeaeb2] hover:text-[#1c1c1e] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#303034]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>
+    {readOnly ? <span aria-hidden="true" className="size-10" /> : <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:border-[#aeaeb2] hover:text-[#1c1c1e] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#303034]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>}
     <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className={`rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wide ${productTypeStyles[product.sellType]?.badge || "bg-[#f2f2f7] text-[#636366]"}`}>{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#636366]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
     <div className="col-start-2 grid grid-cols-2 gap-2 sm:contents">
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#636366]">/kg</small>}</p></div>
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#242426]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>
     </div>
-    <div className="col-start-2 flex gap-2 sm:col-auto sm:justify-end"><button type="button" onClick={() => onEdit(product)} disabled={pending} className="flex h-10 items-center gap-2 rounded-xl border border-[#d8d8dd] px-3 text-xs font-black hover:bg-[#f2f2f7] disabled:opacity-50"><Pencil size={15} /> Editar</button><button type="button" disabled={pending} onClick={() => onStatus(product, !product.active)} aria-label={inactive ? `Reactivar ${product.name}` : `Desactivar ${product.name}`} className={`grid size-10 place-items-center rounded-xl disabled:opacity-50 ${inactive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-red-50 text-[#636366] hover:bg-red-100"}`}>{pending ? <LoaderCircle className="animate-spin" size={16} /> : inactive ? <RotateCcw size={16} /> : <Archive size={16} />}</button></div>
+    {!readOnly && <div className="col-start-2 flex gap-2 sm:col-auto sm:justify-end"><button type="button" onClick={() => onEdit(product)} disabled={pending} className="flex h-10 items-center gap-2 rounded-xl border border-[#d8d8dd] px-3 text-xs font-black hover:bg-[#f2f2f7] disabled:opacity-50"><Pencil size={15} /> Editar</button><button type="button" disabled={pending} onClick={() => onStatus(product, !product.active)} aria-label={inactive ? `Reactivar ${product.name}` : `Desactivar ${product.name}`} className={`grid size-10 place-items-center rounded-xl disabled:opacity-50 ${inactive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-red-50 text-[#636366] hover:bg-red-100"}`}>{pending ? <LoaderCircle className="animate-spin" size={16} /> : inactive ? <RotateCcw size={16} /> : <Archive size={16} />}</button></div>}
   </article>;
 }

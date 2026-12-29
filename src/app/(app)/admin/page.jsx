@@ -35,6 +35,8 @@ const activityLabels = {
   STORE_SALES_RESET: "Historial de sucursal reiniciado",
   ALL_SALES_RESET: "Todo el historial reiniciado",
   STORE_CANCELLATION_PERMISSION_UPDATED: "Permiso de cancelación actualizado",
+  CATALOG_PRODUCTS_LINKED: "Productos vinculados en catálogo",
+  CATALOG_PRODUCTS_UNLINKED: "Productos desvinculados en catálogo",
 };
 
 function activityDetail(item) {

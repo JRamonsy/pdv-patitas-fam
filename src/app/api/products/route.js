@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { authErrorResponse, requireUser, resolveStore } from "@/lib/auth";
+import { authErrorResponse, requireUser, requireAdmin, resolveStore } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 
 const SELL_TYPES = new Set(["accessory", "bulk", "kg", "health", "habitat", "treats"]);
@@ -10,17 +10,26 @@ function parseProduct(body) {
   const cost = Number(body.cost);
   const stock = Number(body.stock);
   const sellType = body.sellType;
+  const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
   const price = sellType === "kg" ? 0 : Number(body.price);
   const pricePerKg = sellType === "kg" ? Number(body.pricePerKg) : null;
 
   if (!name) throw new Error("Escribe el nombre del producto.");
+  if (imageUrl) {
+    try {
+      const url = new URL(imageUrl);
+      if (url.protocol !== "https:" || url.username || url.password || imageUrl.length > 2048) throw new Error();
+    } catch {
+      throw new Error("La imagen debe ser una dirección HTTPS válida de hasta 2048 caracteres.");
+    }
+  }
   if (!SELL_TYPES.has(sellType)) throw new Error("Selecciona un tipo de producto válido.");
   if (!Number.isFinite(cost) || cost < 0) throw new Error("El costo no es válido.");
   if (!Number.isFinite(stock) || stock < 0) throw new Error("Las existencias no son válidas.");
   if (sellType === "kg" && (!Number.isFinite(pricePerKg) || pricePerKg <= 0)) throw new Error("El precio por kilogramo debe ser mayor que cero.");
   if (sellType !== "kg" && (!Number.isFinite(price) || price <= 0)) throw new Error("El precio de venta debe ser mayor que cero.");
 
-  return { name, cost, stock, sellType, price, pricePerKg };
+  return { name, cost, stock, sellType, price, pricePerKg, ...(body.imageUrl !== undefined ? { imageUrl: imageUrl || null } : {}) };
 }
 
 function errorResponse(error) {
@@ -29,8 +38,9 @@ function errorResponse(error) {
 
 export async function POST(req) {
   try {
-    const user = await requireUser();
+    const user = await requireAdmin();
     const body = await req.json();
+    if (!body.storeId || typeof body.storeId !== "string") throw new Error("Selecciona una sucursal.");
     const storeId = await resolveStore(req, user, body.storeId);
     const product = await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({ data: { ...parseProduct(body), storeId } });
@@ -61,13 +71,12 @@ export async function GET(req) {
 
 export async function PUT(req) {
   try {
-    const user = await requireUser();
+    const user = await requireAdmin();
     const body = await req.json();
     if (!body.id) throw new Error("Falta el producto que deseas actualizar.");
     const storeId = await resolveStore(req, user, body.storeId);
     const existing = await prisma.product.findFirst({ where: { id: body.id, storeId } });
     if (!existing) return NextResponse.json({ error: "Producto no encontrado en esta sucursal." }, { status: 404 });
-
     const product = await prisma.$transaction(async (tx) => {
       const updated = await tx.product.update({ where: { id: body.id }, data: parseProduct(body) });
       await logActivity({ userId: user.id, storeId, action: "PRODUCT_UPDATED", entityType: "Product", entityId: updated.id, details: { name: updated.name } }, tx);
@@ -81,7 +90,7 @@ export async function PUT(req) {
 
 export async function DELETE(req) {
   try {
-    const user = await requireUser();
+    const user = await requireAdmin();
     const body = await req.json();
     if (!body.id) throw new Error("Falta el producto que deseas desactivar.");
     const storeId = await resolveStore(req, user, body.storeId);

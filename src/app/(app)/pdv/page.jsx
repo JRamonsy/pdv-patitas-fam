@@ -19,7 +19,6 @@ import {
   Search,
   ShoppingBasket,
   Trash2,
-  Weight,
   X,
 } from "lucide-react";
 
@@ -51,6 +50,16 @@ const money = new Intl.NumberFormat("es-MX", {
 
 function getPrice(product) {
   return product.sellType === "kg" ? product.pricePerKg : product.price;
+}
+
+function ProductThumbnail({ src }) {
+  const [failed, setFailed] = useState(false);
+  return <span className="mb-2 flex h-20 w-full items-center justify-center overflow-hidden rounded-2xl bg-[#f2f2f7] text-center text-[10px] font-semibold text-[#636366]">
+    {src && !failed ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-contain" />
+    ) : "Imagen no disponible"}
+  </span>;
 }
 
 export default function POSPage() {
@@ -333,9 +342,7 @@ export default function POSPage() {
                     className="group relative flex min-h-36 flex-col overflow-hidden rounded-3xl border border-[#d8d8dd] bg-white p-3 text-left shadow-[0_10px_28px_rgb(28_28_30/6%)] ring-1 ring-white transition hover:-translate-y-1 hover:border-[#303034]/60 hover:shadow-[0_18px_40px_rgb(28_28_30/13%)] disabled:cursor-not-allowed disabled:opacity-55 sm:p-4"
                   >
                     <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${productTypeStyles[product.sellType]?.bar || "bg-[#303034]"}`} />
-                    <span className={`mb-2 grid size-8 place-items-center rounded-xl ${productTypeStyles[product.sellType]?.badge || "bg-[#303034]/10 text-[#242426]"}`}>
-                      {product.sellType === "kg" ? <Weight size={17} /> : <PackageOpen size={17} />}
-                    </span>
+                    <ProductThumbnail key={product.imageUrl || "no-image"} src={product.imageUrl} />
                     <span className="block line-clamp-2 text-sm font-black leading-snug text-[#1c1c1e] sm:text-base">{product.name}</span>
                     <span className="mt-1 block text-[11px] font-bold uppercase tracking-wide text-[#636366]">{typeLabels[product.sellType] || "Producto"}</span>
                     <span className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">

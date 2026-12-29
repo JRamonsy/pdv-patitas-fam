@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 
 export default async function AdminLayout({ children }) {
   const user = await getCurrentUser();
-  if (!user || user.role !== "admin") redirect("/");
+  if (!user) redirect("/login");
+  if (user.role !== "admin") redirect("/pdv");
   return children;
 }

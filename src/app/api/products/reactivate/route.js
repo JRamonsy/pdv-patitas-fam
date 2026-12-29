@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { authErrorResponse, requireUser, resolveStore } from "@/lib/auth";
+import { authErrorResponse, requireAdmin, resolveStore } from "@/lib/auth";
 import { logActivity } from "@/lib/audit";
 
 export async function PUT(req) {
   try {
-    const user = await requireUser();
+    const user = await requireAdmin();
     const body = await req.json();
     if (!body.id) throw new Error("Falta el producto que deseas reactivar.");
     const storeId = await resolveStore(req, user, body.storeId);

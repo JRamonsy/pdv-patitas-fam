@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { publicCatalog } from "../src/lib/public-catalog.js";
+
+const stores = [{ id: "a", name: "Julián" }, { id: "b", name: "Tercera" }];
+const product = { id: "1", name: "Alimento", imageUrl: null, sellType: "kg", stock: 0.01, storeId: "a", catalogGroupId: null, catalogGroup: null, cost: 25, price: 50 };
+let result = publicCatalog(stores, [product]);
+assert.deepEqual(result[0].stores.map((s) => s.status), ["available", "unknown"]);
+assert.equal("stock" in result[0], false);
+assert.equal("cost" in result[0], false);
+assert.equal("price" in result[0], false);
+result = publicCatalog(stores, [{ ...product, stock: 0 }]);
+assert.equal(result[0].stores[0].status, "out_of_stock");
+result = publicCatalog(stores, [{ ...product, stock: 1 }]);
+assert.equal(result[0].stores[0].status, "available");
+const group = { primaryProductId: "1" };
+result = publicCatalog(stores, [{ ...product, catalogGroupId: "g", catalogGroup: group }, { ...product, id: "2", name: "Otro nombre", stock: 0, storeId: "b", catalogGroupId: "g", catalogGroup: group }]);
+assert.equal(result.length, 1);
+assert.equal(result[0].name, "Alimento");
+assert.deepEqual(result[0].stores.map((s) => s.status), ["available", "out_of_stock"]);
+result = publicCatalog(stores, [{ ...product, sellType: "bulk", stock: 0.5 }]);
+assert.equal(result[0].stores[0].status, "out_of_stock");
+console.log("Catálogo público: pruebas correctas.");

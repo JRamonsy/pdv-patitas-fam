@@ -7,7 +7,7 @@ import { BarChart3, LayoutDashboard, LogOut, Package, ShoppingBasket } from "luc
 import { useAuth } from "@/components/AuthProvider";
 
 const sellerLinks = [
-  { href: "/", label: "Vender", icon: ShoppingBasket },
+  { href: "/pdv", label: "Vender", icon: ShoppingBasket },
   { href: "/productos", label: "Productos", icon: Package },
   { href: "/ganancias", label: "Ventas", icon: BarChart3 },
 ];
@@ -37,9 +37,9 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#d8d8dd]/80 bg-[#ffffff]/90 backdrop-blur-xl">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#d8d8dd]/80 bg-[#ffffff]/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
-          <Link href={user.role === "admin" ? "/admin" : "/"} className="flex min-w-0 items-center gap-3">
+          <Link href={user.role === "admin" ? "/admin" : "/pdv"} className="flex min-w-0 items-center gap-3">
             <Image src="/huella-logo-patitas-fam.png" alt="" width={40} height={40} priority className="size-10 shrink-0 rounded-2xl bg-black object-contain p-1 shadow-[0_8px_20px_rgb(28_28_30/22%)]" />
             <span className="min-w-0"><span className="block text-[9px] font-bold uppercase tracking-[0.2em] text-[#636366]">{user.role === "admin" ? (storeId ? "Vista administrativa" : "Administración general") : "Punto de venta"}</span><span className="block truncate text-base font-black leading-tight tracking-[-0.03em] text-[#1c1c1e] sm:text-lg">{brandName}</span></span>
           </Link>
@@ -53,6 +53,7 @@ export default function Navbar() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <Link href="/" className="flex min-h-10 items-center rounded-xl border border-[#d8d8dd] bg-white px-3 text-xs font-bold text-[#1c1c1e] hover:bg-[#f2f2f7]">Ir a landingpage</Link>
             <div className="hidden text-right lg:block"><p className="max-w-40 truncate text-xs font-black">{user.displayName}</p><p className="text-[10px] font-semibold uppercase tracking-wide text-[#636366]">{user.role === "admin" ? "Administrador" : "Vendedor"}</p></div>
             <button type="button" onClick={logout} aria-label="Cerrar sesión" className="grid size-10 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:bg-red-50 hover:text-red-700"><LogOut size={17} /></button>
           </div>

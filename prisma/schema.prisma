@@ -25,6 +25,9 @@ model Product {
   sellType  String  // accessory | bulk | kg | health | habitat
 
   active    Boolean @default(true) // activar o desactivar un producto
+  imageUrl  String?
+  catalogGroupId String?
+  catalogGroup CatalogGroup? @relation(fields: [catalogGroupId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
 
@@ -34,6 +37,13 @@ model Product {
   saleItems SaleItem[]
 
   @@index([storeId, active])
+  @@unique([catalogGroupId, storeId])
+}
+
+model CatalogGroup {
+  id               String @id @default(cuid())
+  primaryProductId String
+  products         Product[]
 }
 
 model Sale {
