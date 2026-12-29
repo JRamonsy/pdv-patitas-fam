@@ -266,6 +266,16 @@ function ProductList({ products, onEdit, onStatus, inactive = false, pendingProd
   return <div className="divide-y divide-[#e5e5ea]">{products.map((product) => <DraggableProduct key={product.id} product={product} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pending={pendingProductId === product.id} dragDisabled={readOnly || Boolean(pendingProductId)} readOnly={readOnly} />)}</div>;
 }
 
+function ProductThumbnail({ src }) {
+  const [failed, setFailed] = useState(false);
+  return <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#e5e5ea] bg-[#f2f2f7] p-1 text-center text-[9px] font-semibold leading-tight text-[#636366]">
+    {src && !failed ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-contain" />
+    ) : "Sin imagen"}
+  </span>;
+}
+
 function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDisabled, readOnly }) {
   const { ref, handleRef, isDragging } = useDraggable({ id: product.id, type: "product", disabled: dragDisabled, data: { name: product.name, active: product.active } });
   const price = product.sellType === "kg" ? product.pricePerKg : product.price;
@@ -273,7 +283,7 @@ function DraggableProduct({ product, onEdit, onStatus, inactive, pending, dragDi
 
   return <article ref={ref} className={`grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 transition sm:grid-cols-[auto_minmax(0,1fr)_120px_130px_auto] sm:items-center sm:gap-4 sm:px-6 sm:py-4 ${isDragging ? "relative z-10 scale-[1.01] rounded-2xl bg-white opacity-80 shadow-xl" : "hover:bg-white"} ${pending ? "opacity-60" : ""}`}>
     {readOnly ? <span aria-hidden="true" className="size-10" /> : <button ref={handleRef} type="button" disabled={dragDisabled} aria-label={`Arrastrar ${product.name} a ${inactive ? "inventario activo" : "productos inactivos"}`} className="flex size-10 touch-none cursor-grab items-center justify-center rounded-xl border border-[#d8d8dd] bg-white text-[#636366] hover:border-[#aeaeb2] hover:text-[#1c1c1e] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#303034]/20 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50"><GripVertical size={18} /></button>}
-    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className={`rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wide ${productTypeStyles[product.sellType]?.badge || "bg-[#f2f2f7] text-[#636366]"}`}>{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#636366]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div>
+    <div className="flex min-w-0 items-center gap-3"><ProductThumbnail key={product.imageUrl || "no-image"} src={product.imageUrl} /><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-black">{product.name || "Producto sin nombre"}</h3><span className={`rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wide ${productTypeStyles[product.sellType]?.badge || "bg-[#f2f2f7] text-[#636366]"}`}>{typeLabels[product.sellType] || "Sin tipo"}</span></div><p className="mt-1 text-xs font-semibold text-[#636366]">Costo: {Number.isFinite(product.cost) ? money.format(product.cost) : "Sin registrar"}</p></div></div>
     <div className="col-start-2 grid grid-cols-2 gap-2 sm:contents">
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Precio</p><p className="mt-1 font-black">{Number.isFinite(price) ? money.format(price) : "Sin precio"}{product.sellType === "kg" && <small className="text-[10px] text-[#636366]">/kg</small>}</p></div>
       <div><p className="text-[10px] font-black uppercase tracking-wide text-[#636366]">Existencias</p><p className={`mt-1 font-black ${low && !inactive ? "text-[#242426]" : ""}`}>{product.stock} {product.sellType === "kg" ? "kg" : "pzas."}</p></div>
