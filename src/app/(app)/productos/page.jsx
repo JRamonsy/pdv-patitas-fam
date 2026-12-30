@@ -217,22 +217,22 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
   const changeSellType = (value) => setForm((current) => ({ ...current, sellType: value, price: "", pricePerKg: "" }));
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1c1c1e]/55 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="product-form-title" className="max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-[#ffffff] shadow-2xl sm:max-w-3xl sm:rounded-[28px]">
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#d8d8dd] bg-[#ffffff]/95 px-5 py-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1c1c1e]/55 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="product-form-title" className="flex max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top)))] w-full flex-col overflow-hidden rounded-t-[28px] bg-[#ffffff] shadow-2xl sm:max-h-[90dvh] sm:max-w-3xl sm:rounded-[28px]">
+        <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[#d8d8dd] bg-[#ffffff] px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-10 place-items-center rounded-2xl bg-[#303034]/10 text-[#242426]"><Package size={20} /></span>
             <div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#242426]">Inventario</p><h2 id="product-form-title" className="text-lg font-black">{form.id ? "Editar producto" : "Agregar producto"}</h2></div>
           </div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar formulario" className="grid size-10 place-items-center rounded-xl hover:bg-[#f2f2f7] disabled:opacity-50"><X size={20} /></button>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar formulario" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#1c1c1e] hover:bg-[#f2f2f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#303034] disabled:opacity-50"><X size={20} /></button>
         </div>
 
-        <form onSubmit={onSubmit} className="p-5 sm:p-6">
+        <form onSubmit={onSubmit} className="min-h-0 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
           {!form.id && <StoreSelector value={form.storeId} onChange={(value) => update("storeId", value)} disabled={saving} required />}
           <p className="mb-5 text-sm text-[#636366]">La imagen es opcional; los demás campos son necesarios para vender.</p>
           {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input autoFocus name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
+            <Field label="Nombre" className="sm:col-span-2 lg:col-span-1"><input name="name" required maxLength={120} value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Ej. Croquetas premium" className={fieldClass} /></Field>
             <Field label="Enlace de imagen (opcional)" className="sm:col-span-2"><input name="imageUrl" type="url" maxLength={2048} value={form.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} placeholder="https://ejemplo.com/imagen.jpg" className={fieldClass} /></Field>
             <Field label="Tipo de producto"><select name="sellType" required value={form.sellType} onChange={(event) => changeSellType(event.target.value)} className={fieldClass}><option value="">Selecciona una opción</option><option value="accessory">Accesorio / pieza</option><option value="bulk">Bulto completo</option><option value="kg">Alimento por kilogramo</option><option value="health">Salud</option><option value="habitat">Hábitat</option><option value="treats">Premios</option></select></Field>
             <Field label={form.sellType === "kg" ? "Existencias (kg)" : "Existencias (piezas)"}><input name="stock" required type="number" min="0" step={form.sellType === "kg" ? "0.01" : "1"} value={form.stock} onChange={(event) => update("stock", event.target.value)} placeholder="0" className={fieldClass} /></Field>
