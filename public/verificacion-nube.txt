@@ -1,0 +1,3 @@
+Patitas FAM — Verificación de desarrollo en la nube
+Fecha: 30 de diciembre de 2026
+Archivo de prueba estático. No modifica el punto de venta ni la base de datos.
