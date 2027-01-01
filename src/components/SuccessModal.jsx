@@ -44,7 +44,7 @@ export default function SuccessModal({ title, description, onClose }) {
         </div>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-[#f2f2f7]"><X size={20} /></button>
       </div>
-      <button ref={buttonRef} type="button" onClick={onClose} className="mt-5 min-h-11 w-full rounded-xl bg-[#242426] px-4 text-sm font-black text-white hover:bg-[#48484a]">Entendido</button>
+      <button ref={buttonRef} type="button" onClick={onClose} className="mt-5 min-h-11 w-full rounded-xl bg-[#356859] px-4 text-sm font-black text-white hover:bg-[#274e43]">Entendido</button>
     </dialog>,
     document.body,
   );

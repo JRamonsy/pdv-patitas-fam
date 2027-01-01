@@ -257,7 +257,7 @@ export default function POSPage() {
           <button type="button" disabled={user.role === "admin" && !selectedStoreId} onClick={() => setCustomEditor({})} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#242426] px-5 text-sm font-black text-white shadow-[0_10px_25px_rgb(28_28_30/22%)] transition hover:bg-[#48484a] disabled:opacity-50">
             <FilePlus2 size={18} /> Venta libre
           </button>
-          <button type="button" onClick={() => setCartOpen(true)} className="flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#1c1c1e] px-5 text-left text-white shadow-[0_10px_25px_rgb(28_28_30/22%)] transition hover:bg-[#3a3a3c]">
+          <button type="button" onClick={() => setCartOpen(true)} className="flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#356859] px-6 text-left text-white shadow-[0_10px_25px_rgb(28_28_30/22%)] transition hover:bg-[#3a3a3c]">
             <span className="relative grid size-8 place-items-center rounded-xl bg-white/10"><ShoppingBasket size={18} />{itemCount > 0 && <span className="absolute -right-1.5 -top-1.5 grid min-w-4 place-items-center rounded-full bg-white px-1 text-[9px] font-black text-[#1c1c1e]">{itemCount}</span>}</span>
             <span>
               <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-white/60">Carrito</span>
@@ -530,7 +530,7 @@ function CartModal({
             <span className="text-sm font-bold text-[#636366]">Total a cobrar</span>
             <span className="text-3xl font-black tracking-[-0.04em]">{money.format(total)}</span>
           </div>
-          <button type="button" disabled={!canCheckout || checkingOut} onClick={onCheckout} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#303034] text-sm font-black text-white shadow-[0_10px_25px_rgb(28_28_30/25%)] transition hover:bg-[#242426] disabled:cursor-not-allowed disabled:bg-[#aeaeb2] disabled:shadow-none">
+          <button type="button" disabled={!canCheckout || checkingOut} onClick={onCheckout} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#356859] text-sm font-black text-white shadow-[0_10px_25px_rgb(28_28_30/25%)] transition hover:bg-[#274e43] disabled:cursor-not-allowed disabled:bg-[#aeaeb2] disabled:shadow-none">
             {checkingOut ? "Procesando venta..." : "Cobrar ahora"}
             {!checkingOut && <span aria-hidden="true">→</span>}
           </button>
