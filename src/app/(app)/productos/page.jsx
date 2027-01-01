@@ -159,7 +159,7 @@ export default function ProductosPage() {
     <div className="rise-in">
       <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-[#303034]">Inventario</p><h1 className="text-3xl font-black tracking-[-0.045em] sm:text-4xl">Productos</h1><p className="mt-2 text-sm text-[#636366] sm:text-base">Administra precios, existencias y disponibilidad.</p></div>
-        {user.role === "admin" && <button type="button" onClick={openCreate} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#1c1c1e] px-5 text-sm font-black text-white shadow-lg transition hover:bg-[#356859]"><Plus size={18} /> Nuevo producto</button>}
+        {user.role === "admin" && <button type="button" onClick={openCreate} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#356859] px-6 text-sm font-black text-white shadow-lg transition hover:bg-[#274e43]"><Plus size={18} /> Nuevo producto</button>}
       </section>
 
       {user.role === "admin" && <StoreSelector value={selectedStoreId} disabled={saving || Boolean(pendingProductId) || showForm} onChange={(value) => { setProducts([]); setLoading(true); setSelectedStoreId(value); }} />}
@@ -218,8 +218,8 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#1c1c1e]/55 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (!saving && event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="product-form-title" className="flex max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top)))] w-full flex-col overflow-hidden rounded-t-[28px] bg-[#ffffff] shadow-2xl sm:max-h-[90dvh] sm:max-w-3xl sm:rounded-[28px]">
-        <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[#d8d8dd] bg-[#ffffff] px-5 py-4 sm:px-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="product-form-title" className="flex max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top)))] w-full flex-col overflow-hidden rounded-t-[24px] bg-[#ffffff] shadow-2xl sm:max-h-[90dvh] sm:max-w-3xl sm:rounded-[24px]">
+        <div className="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-[#d8d8dd] bg-[#ffffff] px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-10 place-items-center rounded-2xl bg-[#303034]/10 text-[#242426]"><Package size={20} /></span>
             <div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#242426]">Inventario</p><h2 id="product-form-title" className="text-lg font-black">{form.id ? "Editar producto" : "Agregar producto"}</h2></div>
@@ -227,7 +227,7 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
           <button type="button" onClick={onClose} disabled={saving} aria-label="Cerrar formulario" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#d8d8dd] bg-white text-[#1c1c1e] hover:bg-[#f2f2f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#303034] disabled:opacity-50"><X size={20} /></button>
         </div>
 
-        <form onSubmit={onSubmit} className="min-h-0 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+        <form onSubmit={onSubmit} className="min-h-0 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
           {!form.id && <StoreSelector value={form.storeId} onChange={(value) => update("storeId", value)} disabled={saving} required />}
           <p className="mb-5 text-sm text-[#636366]">La imagen es opcional; los demás campos son necesarios para vender.</p>
           {error && <div className="mb-5 flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800" role="alert"><AlertCircle size={19} />{error}</div>}
@@ -241,7 +241,7 @@ function ProductFormModal({ form, setForm, onSubmit, onClose, saving, error }) {
           </div>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={onClose} disabled={saving} className="h-11 rounded-xl px-5 text-sm font-black text-[#636366] hover:bg-[#f2f2f7] disabled:opacity-50">Cancelar</button>
-            <button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#303034] px-6 text-sm font-black text-white hover:bg-[#242426] disabled:opacity-60">{saving ? "Guardando..." : form.id ? "Guardar cambios" : "Agregar al inventario"}</button>
+            <button type="submit" disabled={saving} className="h-11 rounded-xl bg-[#356859] px-6 text-sm font-black text-white hover:bg-[#274e43] disabled:opacity-60">{saving ? "Guardando..." : form.id ? "Guardar cambios" : "Agregar al inventario"}</button>
           </div>
         </form>
       </section>
@@ -255,7 +255,7 @@ function Stat({ label, value, tone, icon: Icon = Package, className = "" }) { co
 function InventoryArea({ id, title, description, products, loading = false, inactive = false, onEdit, onStatus, pendingProductId, readOnly }) {
   const { ref, isDropTarget } = useDroppable({ id, accept: "product" });
   return <section ref={ref} aria-label={title} className={`${inactive ? "mt-6 bg-[#ffffff]/70" : "bg-[#ffffff] shadow-[0_12px_40px_rgb(28_28_30/6%)]"} overflow-hidden rounded-[28px] border transition ${isDropTarget ? inactive ? "border-[#303034] bg-[#f2f2f7] ring-4 ring-[#303034]/10" : "border-[#356859] bg-[#f3faf6] ring-4 ring-[#356859]/10" : "border-[#d8d8dd]"}`}>
-    <div className="flex items-center justify-between gap-4 border-b border-[#d8d8dd] px-5 py-4 sm:px-6"><div><h2 className={`font-black ${inactive ? "text-[#636366]" : ""}`}>{title}</h2><p className="mt-0.5 text-xs text-[#636366]">{description}</p></div><span className={`rounded-full px-3 py-1 text-xs font-black ${isDropTarget ? inactive ? "bg-[#303034] text-white" : "bg-[#356859] text-white" : "bg-[#f2f2f7] text-[#636366]"}`}>{isDropTarget ? "Soltar aquí" : products.length}</span></div>
+    <div className="flex items-center justify-between gap-4 border-b border-[#d8d8dd] px-4 py-4 sm:px-6"><div><h2 className={`font-black ${inactive ? "text-[#636366]" : ""}`}>{title}</h2><p className="mt-0.5 text-xs text-[#636366]">{description}</p></div><span className={`rounded-full px-3 py-1 text-xs font-black ${isDropTarget ? inactive ? "bg-[#303034] text-white" : "bg-[#356859] text-white" : "bg-[#f2f2f7] text-[#636366]"}`}>{isDropTarget ? "Soltar aquí" : products.length}</span></div>
     {loading ? <div className="p-8 text-center text-sm font-bold text-[#636366]">Cargando inventario...</div> : products.length === 0 ? <EmptyProducts inactive={inactive} isDropTarget={isDropTarget} /> : <ProductList products={products} onEdit={onEdit} onStatus={onStatus} inactive={inactive} pendingProductId={pendingProductId} readOnly={readOnly} />}
   </section>;
 }
